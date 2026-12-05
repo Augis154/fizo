@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import { formatDateTime, formatNumber } from "$lib/format";
   import { formatTime, parseTemplateConfig } from "shared";
 
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import ResultForm from "$lib/components/ResultForm.svelte";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
@@ -42,10 +45,9 @@
     })();
   });
 
-  const formatDate = (value: string) => new Date(value).toLocaleString();
 </script>
 
-<BackLink to={ROUTES.space}>All challenges</BackLink>
+<BackLink to={ROUTES.space}>{m.challenge_all()}</BackLink>
 
 {#await data}
   <Skeleton class="h-10 w-64" />
@@ -59,7 +61,7 @@
   </div>
 
   <div class="flex flex-wrap gap-2">
-    <Link to={ROUTES.leaderboard} params={{ id }} class={buttonVariants({ variant: "outline" })}>Leaderboard</Link>
+    <Link to={ROUTES.leaderboard} params={{ id }} class={buttonVariants({ variant: "outline" })}>{m.leaderboard_link()}</Link>
   </div>
 
   {@const status = challengeStatus(challenge)}
@@ -67,14 +69,14 @@
     <ResultForm challengeId={id} {config} {participant} onsubmitted={() => (reloadToken += 1)} />
   {:else}
     <Alert>
-      <AlertTitle>This challenge is {STATUS_LABELS[status].toLowerCase()}</AlertTitle>
-      <AlertDescription>Results can only be submitted while a challenge is open.</AlertDescription>
+      <AlertTitle>{status === "upcoming" ? m.challenge_upcoming_title() : m.challenge_finished_title()}</AlertTitle>
+      <AlertDescription>{m.challenge_closed_text()}</AlertDescription>
     </Alert>
   {/if}
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
-      Your attempts
+      {m.challenge_your_attempts()}
       {#if attempts.length > 0}
         <Badge variant="secondary">{attempts.length}</Badge>
       {/if}
@@ -82,7 +84,7 @@
 
     {#if attempts.length === 0}
       <p class="text-muted-foreground text-sm">
-        Nothing submitted yet, and you may submit as many attempts as you like.
+        {m.challenge_no_attempts()}
       </p>
     {:else}
       {#each attempts as attempt, index (attempt.id)}
@@ -91,18 +93,17 @@
         <Card>
           <CardHeader>
             <CardTitle class="flex flex-wrap items-center gap-2 text-base">
-              {formatDate(attempt.createdAt)}
+              {formatDateTime(attempt.createdAt)}
               {#if index === 0 && attempts.length > 1}
-                <Badge variant="secondary">Latest</Badge>
+                <Badge variant="secondary">{m.challenge_latest()}</Badge>
               {/if}
             </CardTitle>
             {#if delta !== null && delta !== 0}
               <CardDescription>
                 <!-- A raw-time total improves by going down, a points total by going up. -->
                 {@const improved = attempt.scores.lowerIsBetter ? delta < 0 : delta > 0}
-                {improved ? "Improved by" : "Down by"}
-                {attempt.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : Math.abs(delta)}
-                compared with your previous attempt
+                {@const amount = attempt.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : formatNumber(Math.abs(delta))}
+                {improved ? m.challenge_improved_by({ amount }) : m.challenge_down_by({ amount })}
               </CardDescription>
             {/if}
           </CardHeader>
@@ -116,7 +117,7 @@
   </section>
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load this challenge</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_challenge()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}

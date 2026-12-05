@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import Rich from "$lib/components/Rich.svelte";
+  import { slot } from "$lib/rich";
   import { toast } from "svelte-sonner";
 
   import { api, signIn, unwrap } from "$lib/api";
@@ -22,30 +26,32 @@
         await api.auth.login.$post({ json: { email: email.trim(), password } })
       );
       signIn({ kind: "organizer", user, accessToken, refreshToken });
-      toast.success(`Welcome back, ${user.name}`);
+      toast.success(m.auth_welcome_back({ name: user.name }));
       goto(ROUTES.dashboard);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not log in");
+      toast.error(describeError(error, m.auth_login_failed()));
     } finally {
       submitting = false;
     }
   };
 </script>
 
+{#snippet register()}<Link to={ROUTES.register} class="underline underline-offset-4">{m.nav_register()}</Link>{/snippet}
+
 <Card class="mx-auto max-w-md">
   <CardHeader>
-    <CardTitle>Organiser log in</CardTitle>
-    <CardDescription>Taking part in a space? You need no account, only your join link.</CardDescription>
+    <CardTitle>{m.auth_login_title()}</CardTitle>
+    <CardDescription>{m.auth_login_description()}</CardDescription>
   </CardHeader>
 
   <CardContent class="space-y-4">
     <form class="space-y-4" onsubmit={submit}>
       <div class="space-y-1.5">
-        <Label for="login-email">Email</Label>
+        <Label for="login-email">{m.common_email()}</Label>
         <Input id="login-email" type="email" class="h-11 text-base" bind:value={email} required autocomplete="email" />
       </div>
       <div class="space-y-1.5">
-        <Label for="login-password">Password</Label>
+        <Label for="login-password">{m.common_password()}</Label>
         <Input
           id="login-password"
           type="password"
@@ -57,12 +63,12 @@
         />
       </div>
       <Button type="submit" size="lg" class="h-11 w-full" disabled={submitting}>
-        {submitting ? "Logging in…" : "Log in"}
+        {submitting ? m.auth_logging_in() : m.nav_log_in()}
       </Button>
     </form>
 
     <p class="text-muted-foreground text-center text-sm">
-      No account? <Link to={ROUTES.register} class="underline underline-offset-4">Register</Link>
+      <Rich text={m.auth_login_no_account({ link: slot(0) })} parts={[register]} />
     </p>
   </CardContent>
 </Card>

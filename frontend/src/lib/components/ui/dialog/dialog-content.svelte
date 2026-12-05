@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from "$lib/paraglide/messages";
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from "$lib/components/ui/button/index.js";
@@ -39,7 +40,8 @@
 				{#snippet child({ props })}
 					<Button variant="ghost" class="absolute top-4 right-4 bg-secondary" size="icon-sm" {...props}>
 						<XIcon  />
-						<span class="sr-only">Close</span>
+						<!-- LOCAL: translated. Reapply after `add -o`. -->
+					<span class="sr-only">{m.common_close()}</span>
 					</Button>
 				{/snippet}
 			</DialogPrimitive.Close>

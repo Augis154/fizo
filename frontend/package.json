@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "i18n": "bun scripts/i18n.ts",
+    "build": "bun run i18n && vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
-    "deploy": "vite build && wrangler deploy",
+    "check": "bun run i18n && svelte-check --tsconfig ./tsconfig.json",
+    "deploy": "bun run build && wrangler deploy",
     "ui:drift": "bun scripts/ui-drift.ts"
   },
   "dependencies": {
@@ -18,6 +19,8 @@
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",
+    "@inlang/paraglide-js": "^3.5.0",
+    "@inlang/plugin-message-format": "^4.6.3",
     "@internationalized/date": "^3.12.0",
     "@lucide/svelte": "^1.88.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import { formatMeasurement, formatNumber, formatPoints } from "$lib/format";
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
-  import { formatMeasurement, formatTime, parseTemplateConfig, ParticipantGender } from "shared";
+  import { formatTime, parseTemplateConfig, ParticipantGender } from "shared";
 
   import { api, unwrap } from "$lib/api";
   import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
@@ -30,7 +33,7 @@
 
   const participant = session.participant!;
   const PAGE_SIZE = 20;
-  const genderLabels = { all: "Everyone", ...GENDER_LABELS };
+  const genderLabels = { all: m.leaderboard_everyone(), ...GENDER_LABELS };
 
   type SortKey = "rank" | "name" | "exercise";
 
@@ -97,14 +100,14 @@
 {#snippet sortIndicator(key: SortKey, defaultDirection: "asc" | "desc", exercise?: string)}
   {#if sort === key && exerciseKey === exercise}
     {#if (order ?? defaultDirection) === "asc"}
-      <ArrowUpIcon class="inline size-3.5" aria-label="ascending" />
+      <ArrowUpIcon class="inline size-3.5" aria-label={m.leaderboard_ascending()} />
     {:else}
-      <ArrowDownIcon class="inline size-3.5" aria-label="descending" />
+      <ArrowDownIcon class="inline size-3.5" aria-label={m.leaderboard_descending()} />
     {/if}
   {/if}
 {/snippet}
 
-<BackLink to={ROUTES.space}>All challenges</BackLink>
+<BackLink to={ROUTES.space}>{m.challenge_all()}</BackLink>
 
 {#await header}
   <Skeleton class="h-10 w-64" />
@@ -112,22 +115,23 @@
 {:then { challenge, template, config, lowerIsBetter, mine }}
   <div class="space-y-1">
     <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
-    <p class="text-muted-foreground text-sm">Leaderboard · {template.title}</p>
+    <p class="text-muted-foreground text-sm">{m.leaderboard_subtitle({ template: template.title })}</p>
   </div>
 
   <div class="flex flex-wrap gap-2">
-    <Link to={ROUTES.challenge} params={{ id }} class={buttonVariants({ variant: "outline" })}>Enter result</Link>
+    <Link to={ROUTES.challenge} params={{ id }} class={buttonVariants({ variant: "outline" })}>{m.result_enter()}</Link>
   </div>
 
   {#if mine.items[0]}
     <Card>
       <CardHeader>
-        <CardTitle class="text-base">Your position</CardTitle>
+        <CardTitle class="text-base">{m.leaderboard_your_position()}</CardTitle>
         <CardDescription>
-          {mine.items[0].rank} of {mine.rankedTotal} ·
-          {lowerIsBetter
-            ? formatTime(Number(mine.items[0].totalScore))
-            : `${Number(mine.items[0].totalScore)} points`}
+          {m.leaderboard_position({
+            rank: mine.items[0].rank,
+            total: mine.rankedTotal,
+            score: lowerIsBetter ? formatTime(Number(mine.items[0].totalScore)) : formatPoints(Number(mine.items[0].totalScore)),
+          })}
         </CardDescription>
       </CardHeader>
     </Card>
@@ -135,7 +139,7 @@
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
-      Rankings
+      {m.leaderboard_rankings()}
       {#if mine.rankedTotal > 0}
         <Badge variant="secondary">{mine.rankedTotal}</Badge>
       {/if}
@@ -143,7 +147,7 @@
 
     <div class="grid grid-cols-[3fr_2fr_2fr] items-end gap-2 sm:flex sm:flex-wrap sm:gap-3">
       <div class="space-y-1.5">
-        <Label for="filter-gender">Gender</Label>
+        <Label for="filter-gender">{m.gender_label()}</Label>
         <Select
           type="single"
           bind:value={() => gender, (value) => ((gender = value as typeof gender), (offset = 0))}
@@ -159,7 +163,7 @@
         </Select>
       </div>
       <div class="space-y-1.5">
-        <Label for="filter-min-age">Age from</Label>
+        <Label for="filter-min-age">{m.leaderboard_age_from()}</Label>
         <Input
           id="filter-min-age"
           class="h-11 w-full text-base sm:w-24"
@@ -169,7 +173,7 @@
         />
       </div>
       <div class="space-y-1.5">
-        <Label for="filter-max-age">Age to</Label>
+        <Label for="filter-max-age">{m.leaderboard_age_to()}</Label>
         <Input
           id="filter-max-age"
           class="h-11 w-full text-base sm:w-24"
@@ -186,8 +190,8 @@
       {#if total === 0}
         <p class="text-muted-foreground text-sm">
           {gender === "all" && !ageParam(minAge) && !ageParam(maxAge)
-            ? "Be the first to submit a result for this challenge."
-            : "Nobody matches these filters."}
+            ? m.leaderboard_first_to_submit()
+            : m.leaderboard_nobody_matches()}
         </p>
       {:else}
         <Card class="py-0">
@@ -198,7 +202,7 @@
                   <TableHead class="w-10 text-right">#</TableHead>
                   <TableHead class="bg-card sticky left-0">
                     <button type="button" class="font-medium" onclick={() => toggleSort("name", "asc")}>
-                      Participant {@render sortIndicator("name", "asc")}
+                      {m.leaderboard_participant()} {@render sortIndicator("name", "asc")}
                     </button>
                   </TableHead>
                   {#each config.exercises as exercise (exercise.key)}
@@ -216,7 +220,7 @@
                   {/each}
                   <TableHead class="bg-card sticky right-0 border-l text-right">
                     <button type="button" class="font-medium" onclick={() => toggleSort("rank", "asc")}>
-                      {lowerIsBetter ? "Time" : "Total"} {@render sortIndicator("rank", "asc")}
+                      {lowerIsBetter ? m.leaderboard_time() : m.leaderboard_total()} {@render sortIndicator("rank", "asc")}
                     </button>
                   </TableHead>
                 </TableRow>
@@ -229,7 +233,7 @@
                     <TableCell class="bg-card sticky left-0 font-medium max-sm:whitespace-normal max-sm:wrap-anywhere">
                       {entry.participantName}
                       {#if entry.participantId === participant.id}
-                        <Badge variant="secondary">You</Badge>
+                        <Badge variant="secondary">{m.leaderboard_you()}</Badge>
                       {/if}
                     </TableCell>
 
@@ -242,7 +246,7 @@
                         {:else if score.maxPoints === null}
                           {formatMeasurement(exercise, score.value)}
                         {:else}
-                          {score.points}
+                          {formatNumber(score.points)}
                           <span class="text-muted-foreground text-xs">
                             ({formatMeasurement(exercise, score.value)})
                           </span>
@@ -251,9 +255,9 @@
                     {/each}
 
                     <TableCell class="bg-card sticky right-0 border-l text-right font-semibold tabular-nums">
-                      {lowerIsBetter ? formatTime(Number(entry.totalScore)) : Number(entry.totalScore)}
+                      {lowerIsBetter ? formatTime(Number(entry.totalScore)) : formatNumber(Number(entry.totalScore))}
                       {#if entry.scores.passed === false}
-                        <Badge variant="destructive">Failed</Badge>
+                        <Badge variant="destructive">{m.score_failed()}</Badge>
                       {/if}
                     </TableCell>
                   </TableRow>
@@ -265,31 +269,31 @@
 
         {#if total > PAGE_SIZE}
           <div class="flex items-center justify-between gap-2">
-            <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
+            <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>{m.common_previous()}</Button>
             <span class="text-muted-foreground text-sm tabular-nums">
-              {offset + 1}–{offset + items.length} of {total}
+              {m.common_page_range({ from: offset + 1, to: offset + items.length, total })}
             </span>
             <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
-              Next
+              {m.common_next()}
             </Button>
           </div>
         {/if}
 
         <p class="text-muted-foreground text-xs">
-          Showing each participant's best attempt. Ranks are within the filtered group. Click a column heading to sort.
-          <span class="sm:hidden">Open a challenge to see the per-exercise breakdown.</span>
+          {m.leaderboard_note()}
+          <span class="sm:hidden">{m.leaderboard_note_phone()}</span>
         </p>
       {/if}
     {:catch error}
       <Alert variant="destructive">
-        <AlertTitle>Could not load the results</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
+        <AlertTitle>{m.load_results()}</AlertTitle>
+        <AlertDescription>{describeError(error)}</AlertDescription>
       </Alert>
     {/await}
   </section>
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load the leaderboard</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_leaderboard()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}

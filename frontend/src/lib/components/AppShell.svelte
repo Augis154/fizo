@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import LanguageToggle from "$lib/components/LanguageToggle.svelte";
   import DumbbellIcon from "@lucide/svelte/icons/dumbbell";
   import HistoryIcon from "@lucide/svelte/icons/history";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
@@ -27,14 +29,14 @@
   const links = $derived(
     participant
       ? [
-          { to: ROUTES.space, label: "Challenges", icon: DumbbellIcon },
-          { to: ROUTES.myResults, label: "My results", icon: HistoryIcon },
+          { to: ROUTES.space, label: m.nav_challenges(), icon: DumbbellIcon },
+          { to: ROUTES.myResults, label: m.nav_my_results(), icon: HistoryIcon },
         ]
       : user
-        ? [{ to: ROUTES.dashboard, label: "Dashboard", icon: LayoutDashboardIcon }]
+        ? [{ to: ROUTES.dashboard, label: m.nav_dashboard(), icon: LayoutDashboardIcon }]
         : [
-            { to: ROUTES.login, label: "Log in", icon: LogInIcon },
-            { to: ROUTES.register, label: "Register", icon: UserPlusIcon },
+            { to: ROUTES.login, label: m.nav_log_in(), icon: LogInIcon },
+            { to: ROUTES.register, label: m.nav_register(), icon: UserPlusIcon },
           ]
   );
 
@@ -68,10 +70,10 @@
       <div class="ml-auto flex items-center gap-1 text-sm">
         <div class="hidden items-center gap-1 sm:flex">
           {#if name}
-            <span class="text-muted-foreground">{name}</span>
+            <span class="text-muted-foreground max-w-32 truncate" title={name}>{name}</span>
             <Button variant="ghost" size="sm" onclick={leave}>
               <LogOutIcon />
-              {participant ? "Leave" : "Log out"}
+              {participant ? m.nav_leave() : m.nav_log_out()}
             </Button>
           {:else}
             <!-- Signed out, the same links sit on the right. -->
@@ -79,13 +81,14 @@
           {/if}
         </div>
 
+        <LanguageToggle />
         <ThemeToggle />
 
         <div class="sm:hidden">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
               {#snippet child({ props })}
-                <Button {...props} variant="ghost" size="icon" aria-label="Menu">
+                <Button {...props} variant="ghost" size="icon" aria-label={m.nav_menu()}>
                   <MenuIcon class="size-5" />
                 </Button>
               {/snippet}
@@ -107,7 +110,7 @@
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item class="py-2.5" onSelect={leave}>
                   <LogOutIcon />
-                  {participant ? "Leave" : "Log out"}
+                  {participant ? m.nav_leave() : m.nav_log_out()}
                 </DropdownMenu.Item>
               {/if}
             </DropdownMenu.Content>
@@ -123,6 +126,6 @@
 
   <footer class="mx-auto max-w-3xl px-4 pb-8">
     <Separator class="mb-4" />
-    <p class="text-muted-foreground text-xs">Fizo — sports space results</p>
+    <p class="text-muted-foreground text-xs">{m.nav_footer()}</p>
   </footer>
 </div>

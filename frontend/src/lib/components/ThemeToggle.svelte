@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
   import MonitorIcon from "@lucide/svelte/icons/monitor";
   import MoonIcon from "@lucide/svelte/icons/moon";
   import SunIcon from "@lucide/svelte/icons/sun";
@@ -12,9 +13,9 @@
    * being shown — they differ under "system", where the icon should follow the OS.
    */
   const options = [
-    { value: "light", label: "Light", icon: SunIcon },
-    { value: "dark", label: "Dark", icon: MoonIcon },
-    { value: "system", label: "System", icon: MonitorIcon },
+    { value: "light", label: m.theme_light(), icon: SunIcon },
+    { value: "dark", label: m.theme_dark(), icon: MoonIcon },
+    { value: "system", label: m.theme_system(), icon: MonitorIcon },
   ] as const;
 
   const apply = (value: string) => {
@@ -29,7 +30,7 @@
 <DropdownMenu.Root>
   <DropdownMenu.Trigger>
     {#snippet child({ props })}
-      <Button {...props} variant="ghost" size="icon" aria-label="Change theme">
+      <Button {...props} variant="ghost" size="icon" aria-label={m.theme_change()}>
         <!-- The trigger shows the mode in effect, so "system" renders as the OS's choice. -->
         {#if mode.current === "dark"}
           <MoonIcon class="size-4" />

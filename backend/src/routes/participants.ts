@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -9,6 +8,7 @@ import { and, eq, ne } from "drizzle-orm/sql/expressions/conditions";
 import { participantResponseSchema, challengeResultResponseSchema, updateParticipantSchema } from "shared";
 import { bearerSecurity, requireAdmin, requireParticipant } from "../auth";
 import { nameMatches } from "../participants";
+import { ApiError } from "../errors";
 
 const routes = new Hono()
   .get(
@@ -60,7 +60,7 @@ const routes = new Hono()
     async (c) => {
       const [participant] = await db.select().from(participants).where(eq(participants.id, c.var.participant.id));
       if (!participant) {
-        throw new HTTPException(404, { message: "Participant not found" });
+        throw new ApiError(404, "participant_not_found");
       }
       return c.json(participant, 200);
     }
@@ -97,7 +97,7 @@ const routes = new Hono()
 
       const [existing] = await db.select().from(participants).where(eq(participants.id, id));
       if (!existing) {
-        throw new HTTPException(404, { message: "Participant not found" });
+        throw new ApiError(404, "participant_not_found");
       }
       if (Object.keys(updatedData).length === 0) {
         return c.json(existing, 200);
@@ -110,7 +110,7 @@ const routes = new Hono()
           .from(participants)
           .where(and(eq(participants.spaceId, spaceId), nameMatches(updatedData.name), ne(participants.id, id)));
         if (clash) {
-          throw new HTTPException(400, { message: "Participant with this name already exists in the space" });
+          throw new ApiError(400, "participant_name_taken");
         }
       }
 

@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -30,6 +29,7 @@ import {
   requireSpaceMember,
 } from "../auth";
 import { assertChallengeOpen, assertValidPeriod, loadChallengeConfig, rankResults, scoreSubmission } from "../scoring";
+import { ApiError } from "../errors";
 
 type SortableEntry = {
   rank: number;
@@ -252,7 +252,7 @@ const routes = new Hono()
 
       const [template] = await db.select().from(templates).where(eq(templates.id, challenge.templateId));
       if (!template) {
-        throw new HTTPException(404, { message: "Template not found" });
+        throw new ApiError(404, "template_not_found");
       }
       return c.json(template, 200);
     }
@@ -294,7 +294,7 @@ const routes = new Hono()
 
       const exercise = config.exercises.find((e) => e.key === query.exercise);
       if (query.sort === "exercise" && !exercise) {
-        throw new HTTPException(400, { message: "Sorting by exercise needs the key of one of its exercises" });
+        throw new ApiError(400, "sort_needs_exercise");
       }
 
       // participantId is applied after ranking, so a single participant's rank stays meaningful.

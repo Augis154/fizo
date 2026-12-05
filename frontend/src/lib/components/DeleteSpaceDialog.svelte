@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { toast } from "svelte-sonner";
 
@@ -23,11 +25,11 @@
       const res = await api.spaces[":id"].$delete({ param: { id: space.id } });
       // Success is an empty 204, so there is a body to unwrap only when it failed.
       if (!res.ok) await unwrap(res);
-      toast.success("Space deleted");
+      toast.success(m.space_deleted());
       open = false;
       ondeleted();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not delete the space");
+      toast.error(describeError(error, m.space_delete_failed()));
     } finally {
       deleting = false;
     }
@@ -38,16 +40,16 @@
   <Dialog.Content>
     <Dialog.Header>
       <!-- Padded clear of the close button, and a long name may break. -->
-      <Dialog.Title class="pr-8 wrap-anywhere">Delete “{space?.title}”?</Dialog.Title>
+      <Dialog.Title class="pr-8 wrap-anywhere">{m.space_delete_title({ title: space?.title ?? "" })}</Dialog.Title>
       <Dialog.Description>
-        This also deletes its challenges, participants and all their results. It cannot be undone.
+        {m.space_delete_description()} {m.common_cannot_be_undone()}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
-      <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
+      <Button variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
       <Button variant="destructive" disabled={deleting} onclick={remove}>
         <Trash2Icon />
-        {deleting ? "Deleting…" : "Delete space"}
+        {deleting ? m.common_deleting() : m.space_delete()}
       </Button>
     </Dialog.Footer>
   </Dialog.Content>

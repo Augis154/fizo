@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import { formatDate } from "$lib/format";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
   import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
@@ -35,7 +38,7 @@
   const participants = $derived(
     (async () => {
       const found = await unwrap(await api.spaces[":id"].participants.$get({ param: { id } }));
-      return found.toSorted((a, b) => a.name.localeCompare(b.name));
+      return found.toSorted((a, b) => a.name.localeCompare(b.name, "lt"));
     })()
   );
 
@@ -47,7 +50,7 @@
   const joinLink = (shortId: string) => `${window.location.origin}${href(ROUTES.join, { shortId })}`;
 </script>
 
-<BackLink to={ROUTES.dashboard}>All spaces</BackLink>
+<BackLink to={ROUTES.dashboard}>{m.space_all()}</BackLink>
 
 {#await space}
   <Skeleton class="h-10 w-64" />
@@ -56,7 +59,7 @@
   <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
     <div class="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
       <SpaceTitle spaceId={id} bind:title={() => renamed ?? found.title, (value) => (renamed = value)} />
-      <p class="text-muted-foreground text-sm">Created {new Date(found.createdAt).toLocaleDateString()}</p>
+      <p class="text-muted-foreground text-sm">{m.dashboard_created_on({ date: formatDate(found.createdAt) })}</p>
     </div>
     <Button
       variant="destructive"
@@ -64,14 +67,14 @@
       onclick={() => ((selected = { id, title: renamed ?? found.title }), (deleteOpen = true))}
     >
       <Trash2Icon />
-      Delete space
+      {m.space_delete()}
     </Button>
   </div>
 
   <Card>
     <CardHeader>
-      <CardTitle class="text-base">Join link</CardTitle>
-      <CardDescription>Send this to participants.</CardDescription>
+      <CardTitle class="text-base">{m.space_join_link()}</CardTitle>
+      <CardDescription>{m.space_join_link_hint()}</CardDescription>
     </CardHeader>
     <CardContent>
       <code class="bg-muted block rounded-md px-2 py-1.5 text-sm break-all select-all">
@@ -82,7 +85,7 @@
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
-      Challenges
+      {m.space_challenges()}
       {#await challenges then items}
         {#if items.length > 0}
           <Badge variant="secondary">{items.length}</Badge>
@@ -101,7 +104,7 @@
             <CardHeader>
               <CardTitle class="flex flex-wrap items-center gap-2">
                 {challenge.title}
-                <Badge variant="secondary">{STATUS_LABELS[challengeStatus(challenge)]}</Badge>
+                <Badge variant="secondary">{STATUS_BADGES[challengeStatus(challenge)]}</Badge>
               </CardTitle>
               <CardDescription>
                 {formatChallengePeriod(challenge)}
@@ -113,19 +116,19 @@
           </Card>
         </Link>
       {:else}
-        <p class="text-muted-foreground text-sm">This space has no challenges yet.</p>
+        <p class="text-muted-foreground text-sm">{m.space_no_challenges()}</p>
       {/each}
     {:catch error}
       <Alert variant="destructive">
-        <AlertTitle>Could not load the challenges</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
+        <AlertTitle>{m.load_challenges()}</AlertTitle>
+        <AlertDescription>{describeError(error)}</AlertDescription>
       </Alert>
     {/await}
   </section>
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
-      Participants
+      {m.space_participants()}
       {#await participants then items}
         {#if items.length > 0}
           <Badge variant="secondary">{items.length}</Badge>
@@ -139,17 +142,17 @@
       <Skeleton class="h-40 w-full" />
     {:then items}
       {#if items.length === 0}
-        <p class="text-muted-foreground text-sm">Nobody has joined yet.</p>
+        <p class="text-muted-foreground text-sm">{m.space_no_participants()}</p>
       {:else}
         <Card class="py-0">
           <div class="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead class="text-right">Age</TableHead>
-                  <TableHead>Gender</TableHead>
-                  <TableHead class="max-sm:hidden">Joined</TableHead>
+                  <TableHead>{m.common_name()}</TableHead>
+                  <TableHead class="text-right">{m.common_age()}</TableHead>
+                  <TableHead>{m.gender_label()}</TableHead>
+                  <TableHead class="max-sm:hidden">{m.space_column_joined()}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,7 +161,7 @@
                     <TableCell class="font-medium whitespace-normal">{participant.name}</TableCell>
                     <TableCell class="text-right tabular-nums">{participant.age ?? "—"}</TableCell>
                     <TableCell>{participant.gender ? GENDER_LABELS[participant.gender] : "—"}</TableCell>
-                    <TableCell class="max-sm:hidden">{new Date(participant.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell class="max-sm:hidden">{formatDate(participant.createdAt)}</TableCell>
                   </TableRow>
                 {/each}
               </TableBody>
@@ -168,15 +171,15 @@
       {/if}
     {:catch error}
       <Alert variant="destructive">
-        <AlertTitle>Could not load the participants</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
+        <AlertTitle>{m.load_participants()}</AlertTitle>
+        <AlertDescription>{describeError(error)}</AlertDescription>
       </Alert>
     {/await}
   </section>
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load this space</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_space()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
   import type { ParticipantGender, RawMetrics, TemplateConfig } from "shared";
 
   import EditResultForm from "$lib/components/EditResultForm.svelte";
@@ -23,9 +24,9 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="max-h-[90dvh] overflow-y-auto">
     <Dialog.Header>
-      <Dialog.Title>Edit result</Dialog.Title>
+      <Dialog.Title>{m.result_edit()}</Dialog.Title>
       <Dialog.Description>
-        {result?.participantName}’s result. Saving scores it again.
+        {m.result_edit_description({ name: result?.participantName ?? "" })}
       </Dialog.Description>
     </Dialog.Header>
 

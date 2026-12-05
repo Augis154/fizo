@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 import { nanoid } from "nanoid";
 
 import * as v from "valibot";
@@ -33,6 +32,7 @@ import {
   requireSpaceMember,
 } from "../auth";
 import { assertValidPeriod } from "../scoring";
+import { ApiError } from "../errors";
 
 const routes = new Hono()
   .get(
@@ -122,7 +122,7 @@ const routes = new Hono()
 
       const [space] = await db.select().from(spaces).where(eq(spaces.id, spaceId));
       if (!space) {
-        throw new HTTPException(404, { message: "Space not found" });
+        throw new ApiError(404, "space_not_found");
       }
       return c.json(space, 200);
     }
@@ -308,7 +308,7 @@ const routes = new Hono()
         .from(spaces)
         .where(eq(spaces.shortId, c.req.valid("param").shortId));
       if (!space) {
-        throw new HTTPException(404, { message: "Space not found" });
+        throw new ApiError(404, "space_not_found");
       }
 
       return c.json(space, 200);
@@ -354,7 +354,7 @@ const routes = new Hono()
         .from(spaces)
         .where(eq(spaces.shortId, c.req.valid("param").shortId));
       if (!space) {
-        throw new HTTPException(404, { message: "Space not found" });
+        throw new ApiError(404, "space_not_found");
       }
 
       const rejoin = async (participant: typeof participants.$inferSelect) => {

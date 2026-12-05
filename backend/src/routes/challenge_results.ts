@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -15,11 +14,12 @@ import {
   type Caller,
 } from "../auth";
 import { assertChallengeOpen, scoreSubmission } from "../scoring";
+import { ApiError } from "../errors";
 
 const loadResultForCaller = async (resultId: string, caller: Caller) => {
   const [result] = await db.select().from(challenge_results).where(eq(challenge_results.id, resultId));
   if (!result) {
-    throw new HTTPException(404, { message: "Challenge result not found" });
+    throw new ApiError(404, "result_not_found");
   }
   const challenge = await loadChallengeForCaller(result.challengeId, caller);
   return { result, challenge };
@@ -111,7 +111,7 @@ const routes = new Hono()
       const caller = c.var.caller;
       const { result, challenge } = await loadResultForCaller(c.req.valid("param").id, caller);
       if (caller.kind === "participant" && result.participantId !== caller.participant.id) {
-        throw new HTTPException(403, { message: "You can only update your own results" });
+        throw new ApiError(403, "result_update_not_own");
       }
 
       const { rawMetrics } = c.req.valid("json");
@@ -153,7 +153,7 @@ const routes = new Hono()
       const caller = c.var.caller;
       const { result } = await loadResultForCaller(c.req.valid("param").id, caller);
       if (caller.kind === "participant" && result.participantId !== caller.participant.id) {
-        throw new HTTPException(403, { message: "You can only delete your own results" });
+        throw new ApiError(403, "result_delete_not_own");
       }
 
       await db.delete(challenge_results).where(eq(challenge_results.id, result.id));

@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -8,6 +7,7 @@ import db, { spaces, templates, users } from "../db";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 import { idParamSchema, userResponseSchema, spaceResponseSchema, templateResponseSchema } from "shared";
 import { bearerSecurity, requireAdmin, requireOrganizer } from "../auth";
+import { ApiError } from "../errors";
 
 export const toUserResponse = (user: typeof users.$inferSelect) => ({
   id: user.id,
@@ -42,7 +42,7 @@ const routes = new Hono()
     async (c) => {
       const [user] = await db.select().from(users).where(eq(users.id, c.var.organizer.userId));
       if (!user) {
-        throw new HTTPException(404, { message: "User not found" });
+        throw new ApiError(404, "user_not_found");
       }
       return c.json(toUserResponse(user), 200);
     }
@@ -173,7 +173,7 @@ const routes = new Hono()
         .from(users)
         .where(eq(users.id, c.req.valid("param").id));
       if (!user) {
-        throw new HTTPException(404, { message: "User not found" });
+        throw new ApiError(404, "user_not_found");
       }
       return c.json(toUserResponse(user), 200);
     }

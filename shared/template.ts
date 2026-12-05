@@ -1,6 +1,7 @@
 import * as v from "valibot";
 
 import { ParticipantGender } from "./enums";
+import { RuleError } from "./errors";
 
 /**
  * A template's `config` column describes which exercises a challenge measures and how each
@@ -127,7 +128,7 @@ export const parseRawMetricsFor = (config: TemplateConfig, metrics: RawMetrics) 
 
   for (const key of Object.keys(metrics)) {
     if (!byKey.has(key)) {
-      throw new Error(`Unknown exercise "${key}" for this challenge's template`);
+      throw new RuleError("unknown_exercise", { key });
     }
   }
 
@@ -136,13 +137,13 @@ export const parseRawMetricsFor = (config: TemplateConfig, metrics: RawMetrics) 
     const value = metrics[exercise.key] ?? null;
     if (value === null) {
       if (exercise.required) {
-        throw new Error(`Exercise "${exercise.name}" is required`);
+        throw new RuleError("exercise_required", { name: exercise.name });
       }
       parsed[exercise.key] = null;
       continue;
     }
     if (!Number.isFinite(value) || value < 0) {
-      throw new Error(`Exercise "${exercise.name}" must be a non-negative number`);
+      throw new RuleError("exercise_negative", { name: exercise.name });
     }
     parsed[exercise.key] = value;
   }

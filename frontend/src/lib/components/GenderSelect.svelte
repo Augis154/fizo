@@ -1,10 +1,12 @@
 <script lang="ts" module>
   import { ParticipantGender } from "shared";
 
+  import { m } from "$lib/paraglide/messages";
+
   export const GENDER_LABELS: Record<ParticipantGender, string> = {
-    [ParticipantGender.Male]: "Male",
-    [ParticipantGender.Female]: "Female",
-    [ParticipantGender.Other]: "Other",
+    [ParticipantGender.Male]: m.gender_male(),
+    [ParticipantGender.Female]: m.gender_female(),
+    [ParticipantGender.Other]: m.gender_other(),
   };
 </script>
 
@@ -26,7 +28,7 @@
     {#if value}
       {GENDER_LABELS[value]}
     {:else}
-      <span class="text-muted-foreground">Select</span>
+      <span class="text-muted-foreground">{m.gender_select()}</span>
     {/if}
   </SelectTrigger>
   <SelectContent>

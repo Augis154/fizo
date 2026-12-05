@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import Rich from "$lib/components/Rich.svelte";
+  import { slot } from "$lib/rich";
   import type { Component } from "svelte";
   import { ModeWatcher } from "mode-watcher";
 
@@ -56,29 +59,31 @@
 <ModeWatcher />
 <Toaster />
 
+{#snippet path()}<code>{location.path}</code>{/snippet}
+
 <AppShell>
   {#if matched === null}
     <Alert>
-      <AlertTitle>Page not found</AlertTitle>
+      <AlertTitle>{m.page_not_found()}</AlertTitle>
       <AlertDescription>
-        Nothing lives at <code>{location.path}</code>.
-        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.home)}>Go to the start</Button>
+        <Rich text={m.page_nothing_lives_at({ path: slot(0) })} parts={[path]} />
+        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.home)}>{m.page_go_to_start()}</Button>
       </AlertDescription>
     </Alert>
   {:else if missing === "organizer"}
     <Alert>
-      <AlertTitle>Log in first</AlertTitle>
+      <AlertTitle>{m.page_log_in_first()}</AlertTitle>
       <AlertDescription>
-        This page is for organisers.
-        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.login)}>Log in</Button>
+        {m.page_organisers_only()}
+        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.login)}>{m.nav_log_in()}</Button>
       </AlertDescription>
     </Alert>
   {:else if missing === "participant"}
     <Alert>
-      <AlertTitle>Join a space first</AlertTitle>
+      <AlertTitle>{m.page_join_first()}</AlertTitle>
       <AlertDescription>
-        This page is for participants of a sports space. Open the join link your organiser gave you.
-        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.home)}>Enter a join code</Button>
+        {m.page_participants_only()}
+        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.home)}>{m.page_enter_join_code()}</Button>
       </AlertDescription>
     </Alert>
   {:else}

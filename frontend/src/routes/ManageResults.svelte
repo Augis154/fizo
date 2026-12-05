@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import { formatDateTime } from "$lib/format";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { parseTemplateConfig, type ParticipantGender, type RawMetrics } from "shared";
@@ -60,7 +63,7 @@
   };
 </script>
 
-<BackLink to={ROUTES.manageSpace} params={{ id }}>All challenges</BackLink>
+<BackLink to={ROUTES.manageSpace} params={{ id }}>{m.challenge_all()}</BackLink>
 
 {#await header}
   <Skeleton class="h-10 w-64" />
@@ -68,7 +71,7 @@
 {:then { challenge, config }}
   <div class="space-y-1">
     <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
-    <p class="text-muted-foreground text-sm">Submitted results, newest first</p>
+    <p class="text-muted-foreground text-sm">{m.result_submitted_newest_first()}</p>
   </div>
 
   <!-- Outside the results `{#await}`, so reloading does not tear it down while it is closing. -->
@@ -76,7 +79,7 @@
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
-      Results
+      {m.result_list_title()}
       {#await results then { total }}
         {#if total > 0}
           <Badge variant="secondary">{total}</Badge>
@@ -95,12 +98,12 @@
           <CardHeader class="flex flex-wrap items-start justify-between gap-2">
             <div class="space-y-1">
               <CardTitle class="text-base">{result.participantName}</CardTitle>
-              <CardDescription>{new Date(result.createdAt).toLocaleString()}</CardDescription>
+              <CardDescription>{formatDateTime(result.createdAt)}</CardDescription>
             </div>
             <div class="flex gap-2">
               <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
                 <PencilIcon />
-                Edit
+                {m.common_edit()}
               </Button>
               <Button
                 variant="destructive"
@@ -108,7 +111,7 @@
                 onclick={() => ((selected = result), (shown = items.length), (deleteOpen = true))}
               >
                 <Trash2Icon />
-                Delete
+                {m.common_delete()}
               </Button>
             </div>
           </CardHeader>
@@ -117,31 +120,31 @@
           </CardContent>
         </Card>
       {:else}
-        <p class="text-muted-foreground text-sm">Nobody has submitted a result yet.</p>
+        <p class="text-muted-foreground text-sm">{m.result_none_submitted()}</p>
       {/each}
 
       {#if total > PAGE_SIZE}
         <div class="flex items-center justify-between gap-2">
-          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
+          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>{m.common_previous()}</Button>
           <span class="text-muted-foreground text-sm tabular-nums">
-            {offset + 1}–{offset + items.length} of {total}
+            {m.common_page_range({ from: offset + 1, to: offset + items.length, total })}
           </span>
           <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
-            Next
+            {m.common_next()}
           </Button>
         </div>
       {/if}
     {:catch error}
       <Alert variant="destructive">
-        <AlertTitle>Could not load the results</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
+        <AlertTitle>{m.load_results()}</AlertTitle>
+        <AlertDescription>{describeError(error)}</AlertDescription>
       </Alert>
     {/await}
   </section>
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load this challenge</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_challenge()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}
 

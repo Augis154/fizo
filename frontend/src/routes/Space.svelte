@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import Rich from "$lib/components/Rich.svelte";
+  import { slot } from "$lib/rich";
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod, STATUS_BADGES, STATUS_LABELS } from "$lib/challenge-status";
   import Link from "$lib/components/Link.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
@@ -23,9 +27,9 @@
   );
 
   const GROUPS = [
-    { key: "active", title: STATUS_LABELS.active, description: "You can submit results for these." },
-    { key: "upcoming", title: STATUS_LABELS.upcoming, description: "Not open for results yet." },
-    { key: "finished", title: STATUS_LABELS.finished, description: "Closed, but the leaderboards remain." },
+    { key: "active", title: STATUS_LABELS.active, description: m.challenge_group_active_hint() },
+    { key: "upcoming", title: STATUS_LABELS.upcoming, description: m.challenge_group_upcoming_hint() },
+    { key: "finished", title: STATUS_LABELS.finished, description: m.challenge_group_finished_hint() },
   ] as const;
 </script>
 
@@ -36,15 +40,16 @@
   <div class="space-y-1">
     <h1 class="text-2xl font-semibold tracking-tight">{space.title}</h1>
     <p class="text-muted-foreground text-sm">
-      Taking part as <span class="font-medium">{participant.name}</span>
+      {#snippet who()}<span class="font-medium">{participant.name}</span>{/snippet}
+      <Rich text={m.space_taking_part_as({ name: slot(0) })} parts={[who]} />
       {#if participant.age === null || participant.gender === null}
-        · <Link to={ROUTES.myResults} class="underline underline-offset-4">complete your details</Link>
+        · <Link to={ROUTES.myResults} class="underline underline-offset-4">{m.space_complete_details()}</Link>
       {/if}
     </p>
   </div>
 
   {#if challenges.length === 0}
-    <p class="text-muted-foreground text-sm">The organiser has not added any challenges to this space.</p>
+    <p class="text-muted-foreground text-sm">{m.space_none_added()}</p>
   {/if}
 
   {#each GROUPS as group (group.key)}
@@ -65,7 +70,7 @@
               <CardTitle class="flex flex-wrap items-center gap-2">
                 {challenge.title}
                 {#if group.key !== "active"}
-                  <Badge variant="secondary">{group.title}</Badge>
+                  <Badge variant="secondary">{STATUS_BADGES[group.key]}</Badge>
                 {/if}
               </CardTitle>
               <CardDescription>
@@ -76,14 +81,14 @@
             {#if group.key !== "upcoming"}
               <CardContent class="flex flex-wrap gap-2">
                 {#if group.key === "active"}
-                  <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ size: "sm" })}>Enter result</Link>
+                  <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ size: "sm" })}>{m.result_enter()}</Link>
                 {:else if group.key === "finished"}
                   <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ variant: "outline", size: "sm" })}>
-                    View my results
+                    {m.challenge_view_my_results()}
                   </Link>
                 {/if}
                 <Link to={ROUTES.leaderboard} params={{ id: challenge.id }} class={buttonVariants({ variant: "ghost", size: "sm" })}>
-                  Leaderboard
+                  {m.leaderboard_link()}
                 </Link>
               </CardContent>
             {/if}
@@ -94,7 +99,7 @@
   {/each}
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load this space</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_space()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}

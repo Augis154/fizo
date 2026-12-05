@@ -1,8 +1,8 @@
-import { HTTPException } from "hono/http-exception";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 
 import {
   challengeStatus,
+  RuleError,
   parseRawMetricsFor,
   rankByScore,
   safeParseTemplateConfig,
@@ -13,6 +13,7 @@ import {
 } from "shared";
 
 import db, { challenges, participants, templates } from "./db";
+import { ApiError } from "./errors";
 
 /**
  * Scoring on the write path. The browser computes the same numbers with the same `shared` code for
@@ -31,12 +32,12 @@ export const loadChallengeConfig = async (challenge: Challenge): Promise<Templat
     .from(templates)
     .where(eq(templates.id, challenge.templateId));
   if (!template) {
-    throw new HTTPException(404, { message: "Challenge template not found" });
+    throw new ApiError(404, "template_not_found");
   }
 
   const parsed = safeParseTemplateConfig(template.config);
   if (!parsed.success) {
-    throw new HTTPException(500, { message: "This challenge's template has an invalid configuration" });
+    throw new ApiError(500, "template_invalid");
   }
   return parsed.output;
 };
@@ -53,14 +54,17 @@ export const scoreSubmission = async (challenge: Challenge, participantId: strin
     .from(participants)
     .where(eq(participants.id, participantId));
   if (!participant) {
-    throw new HTTPException(404, { message: "Participant not found" });
+    throw new ApiError(404, "participant_not_found");
   }
 
   let metrics: RawMetrics;
   try {
     metrics = parseRawMetricsFor(config, rawMetrics);
   } catch (error) {
-    throw new HTTPException(400, { message: error instanceof Error ? error.message : "Invalid result" });
+    if (error instanceof RuleError) {
+      throw new ApiError(400, error.code, error.params);
+    }
+    throw error;
   }
 
   const scores = scoreResult(config, metrics, participant);
@@ -95,15 +99,13 @@ export const rankResults = <T extends Rankable>(config: TemplateConfig, rows: T[
 export const assertChallengeOpen = (challenge: Challenge) => {
   const status = challengeStatus(challenge);
   if (status !== "active") {
-    throw new HTTPException(409, {
-      message: status === "upcoming" ? "This challenge has not started yet" : "This challenge has finished",
-    });
+    throw new ApiError(409, status === "upcoming" ? "challenge_not_started" : "challenge_finished");
   }
 };
 
 /** Rejects a period that ends before it begins, or as it does, so would never be open. */
 export const assertValidPeriod = ({ startDate, endDate }: { startDate: Date; endDate: Date }) => {
   if (endDate <= startDate) {
-    throw new HTTPException(400, { message: "A challenge has to end after it starts" });
+    throw new ApiError(400, "period_invalid");
   }
 };

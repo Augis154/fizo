@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import { toast } from "svelte-sonner";
 
@@ -28,11 +30,11 @@
     saving = true;
     try {
       await unwrap(await api.spaces.$post({ json: { title: title.trim() } }));
-      toast.success("Space created");
+      toast.success(m.space_created());
       open = false;
       oncreated();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create the space");
+      toast.error(describeError(error, m.space_create_failed()));
     } finally {
       saving = false;
     }
@@ -42,20 +44,20 @@
 <Dialog.Root bind:open>
   <Dialog.Content>
     <Dialog.Header>
-      <Dialog.Title>New space</Dialog.Title>
-      <Dialog.Description>A join link for participants is generated for you.</Dialog.Description>
+      <Dialog.Title>{m.dashboard_new_space()}</Dialog.Title>
+      <Dialog.Description>{m.space_new_description()}</Dialog.Description>
     </Dialog.Header>
 
     <form class="space-y-4" onsubmit={submit}>
       <div class="space-y-1.5">
-        <Label for="space-title">Title</Label>
+        <Label for="space-title">{m.common_title()}</Label>
         <Input id="space-title" class="h-11 text-base" bind:value={title} required maxlength={255} autocomplete="off" />
       </div>
       <Dialog.Footer>
-        <Button type="button" variant="outline" onclick={() => (open = false)}>Cancel</Button>
+        <Button type="button" variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
         <Button type="submit" disabled={saving || title.trim() === ""}>
           <PlusIcon />
-        {saving ? "Creating…" : "Create"}
+        {saving ? m.common_creating() : m.common_create()}
         </Button>
       </Dialog.Footer>
     </form>

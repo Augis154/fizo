@@ -212,7 +212,8 @@ assert(body.length === 0, "Organizer B should have no spaces");
 body = await expectStatus(`/spaces/join/${shortId}`, {}, 200);
 assert(body.title === "Updated Space", "Join link lookup returned the wrong space");
 assert(!("id" in body) && !("organizerId" in body), "Public space lookup must not expose internal IDs");
-await expectStatus("/spaces/join/does-not-exist", {}, 404);
+body = await expectStatus("/spaces/join/does-not-exist", {}, 404);
+assert(body.code === "space_not_found", "Errors should carry a code for the frontend to translate");
 
 // Challenges
 const startDate = new Date().toISOString();

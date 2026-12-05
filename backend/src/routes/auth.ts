@@ -8,6 +8,7 @@ import { registerUserSchema, loginUserSchema, authResponseSchema, refreshTokenSc
 import { issueUserTokens, revokeRefreshToken, rotateRefreshToken } from "../auth";
 import { getPgErrorCode, PG_UNIQUE_VIOLATION } from "../db/errors";
 import { toUserResponse } from "./users";
+import { ApiError } from "../errors";
 
 const routes = new Hono()
   .post(
@@ -41,7 +42,7 @@ const routes = new Hono()
         [user] = await db.insert(users).values({ email: body.email, name: body.name, passwordHash }).returning();
       } catch (error) {
         if (getPgErrorCode(error) === PG_UNIQUE_VIOLATION) {
-          return c.json({ error: "Email is already registered" }, 409);
+          throw new ApiError(409, "email_taken");
         }
         throw error;
       }
@@ -78,7 +79,7 @@ const routes = new Hono()
       const [user] = await db.select().from(users).where(eq(users.email, body.email));
       const isPasswordValid = user ? await Bun.password.verify(body.password, user.passwordHash) : false;
       if (!user || !isPasswordValid) {
-        return c.json({ error: "Invalid email or password" }, 401);
+        throw new ApiError(401, "invalid_credentials");
       }
 
       const tokens = await issueUserTokens(user);

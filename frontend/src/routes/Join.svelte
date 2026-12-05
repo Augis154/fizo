@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError, RequestError } from "$lib/errors";
   import { ParticipantGender } from "shared";
   import { toast } from "svelte-sonner";
 
@@ -47,10 +49,10 @@
         },
       });
       // The API matches on name, so an existing name hands back that participant and their results.
-      toast.success(res.rejoined ? `Welcome back, ${res.participant.name}` : "You have joined the space");
+      toast.success(res.rejoined ? m.auth_welcome_back({ name: res.participant.name }) : m.join_success());
       goto(ROUTES.space);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not join");
+      toast.error(describeError(error, m.join_failed()));
     } finally {
       submitting = false;
     }
@@ -64,42 +66,38 @@
     <CardHeader>
       <CardTitle>{found.title}</CardTitle>
       <CardDescription>
-        Enter your name to take part. No account is needed — this device stays signed in as you, and
-        entering a name you have used here before brings back your previous results.
+        {m.join_intro()}
       </CardDescription>
     </CardHeader>
 
     <CardContent>
       <form class="space-y-4" onsubmit={join}>
         <div class="space-y-1.5">
-          <Label for="join-name">Name</Label>
+          <Label for="join-name">{m.common_name()}</Label>
           <Input id="join-name" class="h-11 text-base" bind:value={name} required maxlength={255} autocomplete="name" />
           <p class="text-muted-foreground text-xs">
-            Shown on the leaderboard. Already taken part? Enter the same name to pick up where you
-            left off.
+            {m.join_name_hint()}
           </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
-            <Label for="join-age">Age</Label>
+            <Label for="join-age">{m.common_age()}</Label>
             <Input id="join-age" type="number" min="1" max="120" inputmode="numeric" class="h-11 text-base" bind:value={age} />
           </div>
 
           <div class="space-y-1.5">
-            <Label for="join-gender">Gender</Label>
+            <Label for="join-gender">{m.gender_label()}</Label>
             <GenderSelect id="join-gender" bind:value={gender} />
           </div>
         </div>
 
         <p class="text-muted-foreground text-xs">
-          Age and gender are optional, but some challenges score against age and gender bands and
-          cannot award points without them. You can add or change them later. If you are returning,
-          leaving them blank keeps what you entered before.
+          {m.join_optional_hint()}
         </p>
 
         <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={submitting || name.trim() === ""}>
-          {submitting ? "Joining…" : "Continue"}
+          {submitting ? m.join_joining() : m.common_continue()}
         </Button>
       </form>
     </CardContent>
@@ -107,12 +105,12 @@
 {:catch error}
   <Alert variant="destructive">
     <!-- A wrong link is the likely failure, and worth saying plainly. -->
-    {#if error.message === "Space not found"}
-      <AlertTitle>Space not found</AlertTitle>
-      <AlertDescription>This join link does not point at a space. Check it with the organiser.</AlertDescription>
+    {#if error instanceof RequestError && error.code === "space_not_found"}
+      <AlertTitle>{m.join_space_not_found_title()}</AlertTitle>
+      <AlertDescription>{m.join_space_not_found_text()}</AlertDescription>
     {:else}
-      <AlertTitle>Could not load this space</AlertTitle>
-      <AlertDescription>{error.message}</AlertDescription>
+      <AlertTitle>{m.load_space()}</AlertTitle>
+      <AlertDescription>{describeError(error)}</AlertDescription>
     {/if}
   </Alert>
 {/await}

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { formatMeasurement, formatTime, type ScoreBreakdown, type TemplateConfig } from "shared";
+  import { m } from "$lib/paraglide/messages";
+  import { formatMeasurement, formatNumber } from "$lib/format";
+  import { formatTime, type ScoreBreakdown, type TemplateConfig } from "shared";
 
   import { Badge } from "$lib/components/ui/badge";
   import { Separator } from "$lib/components/ui/separator";
@@ -18,7 +20,7 @@
   const inputByKey = $derived(new Map(config.exercises.map((e) => [e.key, e])));
 
   /** A raw-time total is a duration; a points total is a number out of `maxTotal`. */
-  const formatTotal = (value: number) => (breakdown.lowerIsBetter ? formatTime(value) : String(value));
+  const formatTotal = (value: number) => (breakdown.lowerIsBetter ? formatTime(value) : formatNumber(value));
 </script>
 
 <div class="space-y-3">
@@ -28,14 +30,14 @@
       <div class="flex items-center justify-between gap-3 text-sm">
         <span class="min-w-0 flex-1 truncate">{score.name}</span>
         <span class="tabular-nums">
-          {exercise ? formatMeasurement(exercise, score.value) : (score.value ?? "—")}
+          {exercise ? formatMeasurement(exercise, score.value) : (score.value === null ? "—" : formatNumber(score.value))}
         </span>
         {#if score.maxPoints !== null}
           <Badge
             class="w-20 justify-center"
             variant={score.passed === null ? "secondary" : score.passed ? "default" : "destructive"}
           >
-            {score.points} pts
+            {m.score_pts({ points: formatNumber(score.points) })}
           </Badge>
         {/if}
       </div>
@@ -46,17 +48,17 @@
 
   <div class="flex items-center justify-between gap-3">
     <span class="font-medium">
-      {breakdown.lowerIsBetter ? "Total time" : "Total score"}
+      {breakdown.lowerIsBetter ? m.score_total_time() : m.score_total()}
     </span>
     <span class="flex items-center gap-2">
       <span class="text-lg font-semibold tabular-nums">
         {formatTotal(breakdown.total)}{#if breakdown.maxTotal !== null}<span class="text-muted-foreground text-sm">
-            &nbsp;/ {breakdown.maxTotal}
+            &nbsp;/ {formatNumber(breakdown.maxTotal)}
           </span>{/if}
       </span>
       {#if breakdown.passed !== null && showVerdict}
         <Badge variant={breakdown.passed ? "default" : "destructive"}>
-          {breakdown.passed ? "Passed" : "Failed"}
+          {breakdown.passed ? m.score_passed() : m.score_failed()}
         </Badge>
       {/if}
     </span>
@@ -71,12 +73,12 @@
     <!-- The compact form sits in pinned bars, where a phone has no room for the explanation. -->
     <p class={["text-muted-foreground line-clamp-2 text-xs", compact && "hidden sm:[display:-webkit-box]"]}>
       {#if failing.length > 0}
-        Below the pass mark in {failing.map((score) => score.name).join(", ")}.
+        {m.score_below_pass_mark({ names: failing.map((score) => score.name).join(", ") })}
       {/if}
       {#if totalShort && breakdown.passTotal !== null}
         {breakdown.lowerIsBetter
-          ? `Finish within ${formatTime(breakdown.passTotal)} to pass.`
-          : `${breakdown.passTotal} points needed in total.`}
+          ? m.score_finish_within({ time: formatTime(breakdown.passTotal) })
+          : m.score_points_needed({ count: breakdown.passTotal, shown: formatNumber(breakdown.passTotal) })}
       {/if}
     </p>
   {/if}

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { exerciseTargets, formatMeasurement, joinTime, splitTime, type Exercise, type Scorable } from "shared";
+  import { m } from "$lib/paraglide/messages";
+  import { formatMeasurement, formatNumber } from "$lib/format";
+  import { exerciseTargets, joinTime, splitTime, type Exercise, type Scorable } from "shared";
 
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
@@ -43,15 +45,13 @@
   const bestTarget = $derived(targets.length > 0 ? targets[targets.length - 1] : null);
 
   const reached = $derived(passPoints !== null && points >= passPoints);
-  const unitHint = $derived(
-    exercise.input === "time"
-      ? "minutes and seconds"
-      : exercise.unit === "reps"
-        ? "repetitions"
-        : exercise.unit === "kg"
-          ? "kilograms"
-          : "metres"
-  );
+  const UNIT_HINTS: Record<Exercise["unit"], () => string> = {
+    reps: m.unit_hint_reps,
+    seconds: m.unit_hint_seconds,
+    kg: m.unit_hint_kg,
+    meters: m.unit_hint_meters,
+  };
+  const unitHint = $derived(exercise.input === "time" ? m.unit_hint_time() : UNIT_HINTS[exercise.unit]());
 </script>
 
 <Card size="sm">
@@ -61,17 +61,17 @@
         <Label for="exercise-{exercise.key}" class="text-base">
           {exercise.name}
           {#if !exercise.required}
-            <span class="text-muted-foreground text-xs font-normal">(optional)</span>
+            <span class="text-muted-foreground text-xs font-normal">{m.result_optional()}</span>
           {/if}
         </Label>
         <p class="text-muted-foreground mt-0.5 text-xs">
-          {unitHint} · {exercise.higherIsBetter ? "higher is better" : "lower is better"}
+          {unitHint} · {exercise.higherIsBetter ? m.result_higher_is_better() : m.result_lower_is_better()}
         </p>
       </div>
 
       {#if maxPoints !== null}
         <Badge variant={passPoints === null ? "secondary" : reached ? "default" : "destructive"}>
-          {points} / {maxPoints} pts
+          {m.score_pts_of({ points: formatNumber(points), max: formatNumber(maxPoints) })}
         </Badge>
       {/if}
     </div>
@@ -79,7 +79,7 @@
     {#if exercise.input === "time"}
       <div class="flex items-end gap-2">
         <div class="flex-1 space-y-1.5">
-          <Label for="exercise-{exercise.key}" class="text-muted-foreground text-xs">Minutes</Label>
+          <Label for="exercise-{exercise.key}" class="text-muted-foreground text-xs">{m.result_minutes()}</Label>
           <Input
             id="exercise-{exercise.key}"
             type="number"
@@ -94,7 +94,7 @@
         </div>
         <span class="pb-2 text-lg leading-none">:</span>
         <div class="flex-1 space-y-1.5">
-          <Label for="exercise-{exercise.key}-seconds" class="text-muted-foreground text-xs">Seconds</Label>
+          <Label for="exercise-{exercise.key}-seconds" class="text-muted-foreground text-xs">{m.result_seconds()}</Label>
           <Input
             id="exercise-{exercise.key}-seconds"
             type="number"
@@ -124,14 +124,14 @@
     {#if passTarget || bestTarget}
       <p class="text-muted-foreground text-xs">
         {#if passTarget}
-          <span class="font-medium">{passTarget.points} pts:</span>
+          <span class="font-medium">{m.score_pts({ points: formatNumber(passTarget.points) })}:</span>
           {formatMeasurement(exercise, passTarget.value)}
         {/if}
         {#if passTarget && bestTarget && bestTarget.points !== passTarget.points}
           <span class="mx-1">·</span>
         {/if}
         {#if bestTarget && bestTarget.points !== passTarget?.points}
-          <span class="font-medium">{bestTarget.points} pts:</span>
+          <span class="font-medium">{m.score_pts({ points: formatNumber(bestTarget.points) })}:</span>
           {formatMeasurement(exercise, bestTarget.value)}
         {/if}
       </p>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import { tick } from "svelte";
   import { toast } from "svelte-sonner";
@@ -40,10 +42,10 @@
       const updated = await unwrap(await api.spaces[":id"].$patch({ param: { id: spaceId }, json: { title: next } }));
       title = updated.title;
       editing = false;
-      toast.success("Name saved");
+      toast.success(m.space_name_saved());
     } catch (error) {
       // Stays in edit mode, so what was typed is not lost.
-      toast.error(error instanceof Error ? error.message : "Could not save the name");
+      toast.error(describeError(error, m.space_name_save_failed()));
     } finally {
       saving = false;
     }
@@ -60,19 +62,19 @@
       bind:ref={input}
       bind:value={draft}
       {onkeydown}
-      aria-label="Space name"
+      aria-label={m.space_name()}
       class="h-10 min-w-0 flex-1 basis-full text-lg font-semibold sm:basis-60 md:text-lg"
       required
       maxlength={255}
       autocomplete="off"
     />
-    <Button type="submit" size="sm" disabled={saving || draft.trim() === ""}>{saving ? "Saving…" : "Save"}</Button>
-    <Button type="button" variant="outline" size="sm" disabled={saving} onclick={() => (editing = false)}>Cancel</Button>
+    <Button type="submit" size="sm" disabled={saving || draft.trim() === ""}>{saving ? m.common_saving() : m.common_save()}</Button>
+    <Button type="button" variant="outline" size="sm" disabled={saving} onclick={() => (editing = false)}>{m.common_cancel()}</Button>
   </form>
 {:else}
   <div class="flex items-center gap-1">
     <h1 class="text-2xl font-semibold tracking-tight break-words">{title}</h1>
-    <Button variant="ghost" size="icon-sm" aria-label="Edit name" onclick={edit}>
+    <Button variant="ghost" size="icon-sm" aria-label={m.space_edit_name()} onclick={edit}>
       <PencilIcon />
     </Button>
   </div>

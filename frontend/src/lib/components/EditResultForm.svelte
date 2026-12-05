@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
   import { scoreResult, type ParticipantGender, type RawMetrics, type TemplateConfig } from "shared";
   import { toast } from "svelte-sonner";
 
@@ -46,10 +48,10 @@
       await unwrap(
         await api["challenge-results"][":id"].$patch({ param: { id: result.id }, json: { rawMetrics: metrics } })
       );
-      toast.success("Result updated");
+      toast.success(m.result_updated());
       onsaved();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update the result");
+      toast.error(describeError(error, m.result_update_failed()));
     } finally {
       saving = false;
     }
@@ -74,8 +76,8 @@
   <div class="bg-popover sticky -bottom-6 -mx-6 -mb-6 space-y-3 border-t px-6 py-4">
     <ScoreBreakdown {breakdown} {config} compact />
     <Dialog.Footer class="flex-row justify-end">
-      <Button type="button" variant="outline" onclick={oncancel}>Cancel</Button>
-      <Button type="submit" disabled={saving || incomplete.length > 0}>{saving ? "Saving…" : "Save"}</Button>
+      <Button type="button" variant="outline" onclick={oncancel}>{m.common_cancel()}</Button>
+      <Button type="submit" disabled={saving || incomplete.length > 0}>{saving ? m.common_saving() : m.common_save()}</Button>
     </Dialog.Footer>
   </div>
 </form>

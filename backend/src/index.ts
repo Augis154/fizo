@@ -1,9 +1,11 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
+import { errorText } from "shared";
 import { openAPIRouteHandler } from "hono-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 
+import { ApiError } from "./errors";
 import authRoutes from "./routes/auth";
 import usersRoutes from "./routes/users";
 import templatesRoutes from "./routes/templates";
@@ -21,20 +23,24 @@ const corsOrigins = originList.split(",").map((origin) => origin.trim());
 app.use(cors({ origin: corsOrigins, allowHeaders: ["Content-Type", "Authorization"] }));
 
 app.onError((err, c) => {
+  if (err instanceof ApiError) {
+    return c.json({ error: err.message, code: err.code, params: err.params }, err.status);
+  }
+  // Raised by Hono itself, e.g. for a body that is not JSON, so there is no code to give.
   if (err instanceof HTTPException) {
     return c.json({ error: err.message }, err.status);
   }
 
   const pgErrorCode = getPgErrorCode(err);
   if (pgErrorCode === PG_UNIQUE_VIOLATION) {
-    return c.json({ error: "Resource already exists" }, 409);
+    return c.json({ error: errorText("already_exists"), code: "already_exists" }, 409);
   }
   if (pgErrorCode === PG_FOREIGN_KEY_VIOLATION) {
-    return c.json({ error: "Resource is referenced by other records" }, 409);
+    return c.json({ error: errorText("referenced"), code: "referenced" }, 409);
   }
 
   console.error(err);
-  return c.json({ error: "Internal server error" }, 500);
+  return c.json({ error: errorText("internal"), code: "internal" }, 500);
 });
 
 const routes = app

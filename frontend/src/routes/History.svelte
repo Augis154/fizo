@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import Rich from "$lib/components/Rich.svelte";
+  import { slot } from "$lib/rich";
+  import { formatDateTime, formatNumber } from "$lib/format";
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import { formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
@@ -92,11 +97,11 @@
         age: updated.age,
         gender: updated.gender,
       });
-      toast.success("Details saved");
+      toast.success(m.history_details_saved());
       // Scores already stored keep their snapshot; only new results use the updated details.
       reloadToken += 1;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save your details");
+      toast.error(describeError(error, m.history_details_save_failed()));
     } finally {
       saving = false;
     }
@@ -106,16 +111,15 @@
 </script>
 
 <div class="space-y-1">
-  <h1 class="text-2xl font-semibold tracking-tight">My results</h1>
-  <p class="text-muted-foreground text-sm">Your details and every result you have submitted in this space.</p>
+  <h1 class="text-2xl font-semibold tracking-tight">{m.history_title()}</h1>
+  <p class="text-muted-foreground text-sm">{m.history_subtitle()}</p>
 </div>
 
 <Card>
   <CardHeader>
-    <CardTitle class="text-base">Your details</CardTitle>
+    <CardTitle class="text-base">{m.history_your_details()}</CardTitle>
     <CardDescription>
-      Age and gender decide which scoring band applies to you. Changing them affects future results
-      only — results already submitted keep the score they were given.
+      {m.history_details_hint()}
     </CardDescription>
   </CardHeader>
 
@@ -123,21 +127,21 @@
     <form class="space-y-4" onsubmit={save}>
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="space-y-1.5">
-          <Label for="me-name">Name</Label>
+          <Label for="me-name">{m.common_name()}</Label>
           <Input id="me-name" class="h-11 text-base" bind:value={name} required maxlength={255} />
         </div>
         <div class="space-y-1.5">
-          <Label for="me-age">Age</Label>
+          <Label for="me-age">{m.common_age()}</Label>
           <Input id="me-age" type="number" min="1" max="120" inputmode="numeric" class="h-11 text-base" bind:value={age} />
         </div>
         <div class="space-y-1.5">
-          <Label for="me-gender">Gender</Label>
+          <Label for="me-gender">{m.gender_label()}</Label>
           <GenderSelect id="me-gender" bind:value={gender} />
         </div>
       </div>
 
       <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={saving || !changed || name.trim() === ""}>
-        {saving ? "Saving…" : "Save details"}
+        {saving ? m.common_saving() : m.history_save_details()}
       </Button>
     </form>
   </CardContent>
@@ -147,11 +151,8 @@
   <Skeleton class="h-64 w-full" />
 {:then { groups, totalResults }}
   {#if totalResults === 0}
-    <p class="text-muted-foreground text-sm">
-      Nothing submitted yet, so
-      <Link to={ROUTES.space} class="underline underline-offset-4">pick an open challenge</Link>
-      to record your first result.
-    </p>
+    {#snippet pick()}<Link to={ROUTES.space} class="underline underline-offset-4">{m.history_pick_open_challenge()}</Link>{/snippet}
+    <p class="text-muted-foreground text-sm"><Rich text={m.history_empty({ link: slot(0) })} parts={[pick]} /></p>
   {/if}
 
   {#each groups as group (group.challenge.id)}
@@ -169,11 +170,11 @@
             {@const improved = latest.scores.lowerIsBetter ? delta < 0 : delta > 0}
             <Badge variant={improved ? "default" : "destructive"}>
               {#if improved}
-                <ArrowUpIcon />
+                <ArrowUpIcon aria-label={m.history_increased()} />
               {:else}
-                <ArrowDownIcon />
+                <ArrowDownIcon aria-label={m.history_decreased()} />
               {/if}
-              {latest.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : Math.abs(delta)} since your first
+              {m.history_since_first({ amount: latest.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : formatNumber(Math.abs(delta)) })}
             </Badge>
           {/if}
           <Link
@@ -181,7 +182,7 @@
             params={{ id: group.challenge.id }}
             class={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            Leaderboard
+            {m.leaderboard_link()}
           </Link>
         </div>
       </div>
@@ -189,7 +190,7 @@
       {#each [...group.attempts].reverse() as attempt (attempt.id)}
         <Card>
           <CardHeader>
-            <CardTitle class="text-base">{new Date(attempt.createdAt).toLocaleString()}</CardTitle>
+            <CardTitle class="text-base">{formatDateTime(attempt.createdAt)}</CardTitle>
           </CardHeader>
           <CardContent>
             <ScoreBreakdown breakdown={attempt.scores} config={group.config!} />
@@ -200,7 +201,7 @@
   {/each}
 {:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Could not load your results</AlertTitle>
-    <AlertDescription>{error.message}</AlertDescription>
+    <AlertTitle>{m.load_my_results()}</AlertTitle>
+    <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}

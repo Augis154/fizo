@@ -4,6 +4,8 @@ import { untrack } from "svelte";
 import type { ApiType } from "backend";
 
 import { session, type Session } from "./session.svelte";
+import type { ApiErrorCode, ApiErrorParams } from "shared";
+import { RequestError } from "$lib/errors";
 
 const BACKEND_URL = import.meta.env.BACKEND_URL ?? "http://localhost:3000";
 
@@ -94,30 +96,18 @@ type JsonResponse = { ok: boolean; status: number; json: () => Promise<unknown> 
  */
 type JsonOf<R> = R extends { json: () => Promise<infer T> } ? T : never;
 
-/** What to say when an error response carries no message of its own. */
-const FALLBACK_MESSAGES: Record<number, string> = {
-  400: "Check what you entered and try again",
-  401: "Please log in again",
-  403: "You do not have access to this",
-  404: "Not found",
-  409: "This clashes with something that already exists",
-};
-
-/** Unwraps a Hono client response, turning an error status into a thrown `Error`. */
+/** Unwraps a Hono client response, turning an error status into a thrown `RequestError`. */
 export const unwrap = async <R extends JsonResponse>(res: R): Promise<JsonOf<R>> => {
   // `res.ok` narrows the status but not the body, which the signature already pins down.
   if (res.ok) return res.json() as Promise<JsonOf<R>>;
 
-  let message = FALLBACK_MESSAGES[res.status] ?? "Something went wrong. Please try again";
+  let body: { code?: ApiErrorCode; params?: ApiErrorParams } = {};
   try {
-    const body = (await res.json()) as unknown;
-    if (body && typeof body === "object" && "error" in body && typeof body.error === "string") {
-      message = body.error;
-    }
+    body = ((await res.json()) ?? {}) as typeof body;
   } catch {
-    // Keep the fallback.
+    // No readable body, so the status is all there is to go on.
   }
-  throw new Error(message);
+  throw new RequestError(res.status, body.code, body.params);
 };
 
 /** Revokes a session's refresh token on the server. */

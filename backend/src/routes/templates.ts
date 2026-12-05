@@ -8,6 +8,7 @@ import { eq, or } from "drizzle-orm/sql/expressions/conditions";
 import { count } from "drizzle-orm/sql/functions/aggregate";
 import { idParamSchema, createTemplateSchema, updateTemplateSchema, templateResponseSchema } from "shared";
 import { bearerSecurity, loadOwnedTemplate, loadVisibleTemplate, requireOrganizer } from "../auth";
+import { ApiError } from "../errors";
 
 const routes = new Hono()
   .get(
@@ -160,7 +161,7 @@ const routes = new Hono()
         .from(challenges)
         .where(eq(challenges.templateId, template.id));
       if (usage.count > 0) {
-        return c.json({ error: `Template is used by ${usage.count} challenge(s) and cannot be deleted` }, 409);
+        throw new ApiError(409, "template_in_use", { count: usage.count });
       }
 
       await db.delete(templates).where(eq(templates.id, template.id));

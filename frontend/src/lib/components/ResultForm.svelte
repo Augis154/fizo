@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { m } from "$lib/paraglide/messages";
+  import { describeError } from "$lib/errors";
+  import Rich from "$lib/components/Rich.svelte";
+  import { slot } from "$lib/rich";
   import { missingScorableFields, scoreResult, type RawMetrics, type TemplateConfig } from "shared";
   import { toast } from "svelte-sonner";
 
@@ -33,6 +37,15 @@
 
   const missing = $derived(missingScorableFields(config, participant));
 
+  // Whole sentences for each case, as the words around "age" and "gender" change with them.
+  const missingCopy = $derived(
+    missing.length > 1
+      ? { title: m.result_missing_both_title(), text: m.result_missing_both_text }
+      : missing[0] === "age"
+        ? { title: m.result_missing_age_title(), text: m.result_missing_age_text }
+        : { title: m.result_missing_gender_title(), text: m.result_missing_gender_text }
+  );
+
   // Before anything is entered, a "Failed" verdict on an empty form is just noise.
   const started = $derived(Object.values(metrics).some((value) => value !== null));
 
@@ -48,24 +61,25 @@
       await unwrap(
         await api.challenges[":id"].results.$post({ param: { id: challengeId }, json: { rawMetrics: metrics } })
       );
-      toast.success("Result saved");
+      toast.success(m.result_saved());
       metrics = Object.fromEntries(config.exercises.map((e) => [e.key, null]));
       onsubmitted();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save this result");
+      toast.error(describeError(error, m.result_save_failed()));
     } finally {
       submitting = false;
     }
   };
 </script>
 
+{#snippet details()}<Link to={ROUTES.myResults} class="underline underline-offset-4">{m.result_add_details()}</Link>{/snippet}
+
 <form class="space-y-4" onsubmit={submit}>
   {#if missing.length > 0}
     <Alert variant="destructive">
-      <AlertTitle>Your {missing.join(" and ")} {missing.length > 1 ? "are" : "is"} missing</AlertTitle>
+      <AlertTitle>{missingCopy.title}</AlertTitle>
       <AlertDescription>
-        This challenge scores against {missing.join(" and ")} bands, so it cannot award you any points
-        until you <Link to={ROUTES.myResults} class="underline underline-offset-4">add your details</Link>.
+        <Rich text={missingCopy.text({ link: slot(0) })} parts={[details]} />
       </AlertDescription>
     </Alert>
   {/if}
@@ -92,17 +106,17 @@
       <ScoreBreakdown {breakdown} {config} compact showVerdict={started} />
       <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={submitting || incomplete.length > 0}>
         {#if submitting}
-          Saving…
+          {m.common_saving()}
         {:else if incomplete.length > 0}
-          <span class="sm:hidden">{incomplete.length} more to fill in</span>
-          <span class="hidden sm:inline">Submit result</span>
+          <span class="sm:hidden">{m.result_more_to_fill({ count: incomplete.length })}</span>
+          <span class="hidden sm:inline">{m.result_submit()}</span>
         {:else}
-          Submit result
+          {m.result_submit()}
         {/if}
       </Button>
       {#if incomplete.length > 0}
         <p class="text-muted-foreground line-clamp-2 hidden text-xs sm:block">
-          Still needed: {incomplete.map((exercise) => exercise.name).join(", ")}
+          {m.result_still_needed({ names: incomplete.map((exercise) => exercise.name).join(", ") })}
         </p>
       {/if}
     </CardContent>

@@ -1,12 +1,22 @@
 import type { ChallengeStatus } from "shared";
 
+import { formatDate, formatDateTime } from "$lib/format";
+import { m } from "$lib/paraglide/messages";
+
 export { challengeStatus } from "shared";
 
-/** What each status is called on screen, to organisers and participants alike. */
+/** Heads a group of challenges of one status. */
 export const STATUS_LABELS: Record<ChallengeStatus, string> = {
-  active: "Open now",
-  upcoming: "Upcoming",
-  finished: "Finished",
+  active: m.status_active(),
+  upcoming: m.status_upcoming(),
+  finished: m.status_finished(),
+};
+
+/** Describes a single challenge, which in Lithuanian takes another word form than a group heading. */
+export const STATUS_BADGES: Record<ChallengeStatus, string> = {
+  active: m.status_active(),
+  upcoming: m.status_badge_upcoming(),
+  finished: m.status_badge_finished(),
 };
 
 const isMidnight = (date: Date) => date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0;
@@ -20,8 +30,8 @@ export const formatChallengePeriod = ({ startDate, endDate }: { startDate: strin
   const end = new Date(endDate);
   if (isMidnight(start) && isMidnight(end)) {
     // The end is exclusive, so the last day is the one before that midnight.
-    return `${start.toLocaleDateString()} – ${new Date(end.getTime() - 1).toLocaleDateString()}`;
+    return `${formatDate(start)} – ${formatDate(new Date(end.getTime() - 1))}`;
   }
-  const withTime = (date: Date) => date.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+  const withTime = (date: Date) => formatDateTime(date, { dateStyle: "short", timeStyle: "short" });
   return `${withTime(start)} – ${withTime(end)}`;
 };

@@ -1,11 +1,11 @@
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { HTTPException } from "hono/http-exception";
 import { sign, verify } from "hono/jwt";
 import { nanoid } from "nanoid";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 
 import db, { challenges, participants, refreshTokens, spaces, templates, users } from "./db";
+import { ApiError } from "./errors";
 
 const JWT_SECRET = process.env.JWT_SECRET ?? "";
 if (!JWT_SECRET) {
@@ -52,7 +52,7 @@ export const issueUserTokens = (user: typeof users.$inferSelect) =>
 
 // Refresh tokens are single-use: each refresh deletes the old one and issues a new pair.
 export const rotateRefreshToken = async (token: string) => {
-  const invalid = new HTTPException(401, { message: "Invalid or expired refresh token" });
+  const invalid = new ApiError(401, "invalid_refresh_token");
 
   const [stored] = await db.delete(refreshTokens).where(eq(refreshTokens.token, token)).returning();
   if (!stored || stored.expiresAt < new Date()) {
@@ -84,18 +84,18 @@ export const revokeRefreshToken = async (token: string) => {
 const authenticate = async (c: Context): Promise<Caller> => {
   const header = c.req.header("Authorization");
   if (!header?.startsWith("Bearer ")) {
-    throw new HTTPException(401, { message: "Authentication required" });
+    throw new ApiError(401, "authentication_required");
   }
 
   let payload;
   try {
     payload = await verify(header.slice("Bearer ".length).trim(), JWT_SECRET, JWT_ALGORITHM);
   } catch {
-    throw new HTTPException(401, { message: "Invalid or expired access token" });
+    throw new ApiError(401, "invalid_access_token");
   }
 
   if (typeof payload.sub !== "string") {
-    throw new HTTPException(401, { message: "Invalid access token" });
+    throw new ApiError(401, "invalid_access_token");
   }
   if (payload.role === "organizer" || payload.role === "admin") {
     return { kind: "organizer", userId: payload.sub, isAdmin: payload.role === "admin" };
@@ -103,13 +103,13 @@ const authenticate = async (c: Context): Promise<Caller> => {
   if (payload.role === "participant" && typeof payload.spaceId === "string") {
     return { kind: "participant", participant: { id: payload.sub, spaceId: payload.spaceId } };
   }
-  throw new HTTPException(401, { message: "Invalid access token" });
+  throw new ApiError(401, "invalid_access_token");
 };
 
 export const requireOrganizer = createMiddleware<OrganizerEnv>(async (c, next) => {
   const caller = await authenticate(c);
   if (caller.kind !== "organizer") {
-    throw new HTTPException(403, { message: "Organizer role required" });
+    throw new ApiError(403, "organizer_required");
   }
   c.set("organizer", { userId: caller.userId, isAdmin: caller.isAdmin });
   await next();
@@ -118,7 +118,7 @@ export const requireOrganizer = createMiddleware<OrganizerEnv>(async (c, next) =
 export const requireAdmin = createMiddleware<OrganizerEnv>(async (c, next) => {
   const caller = await authenticate(c);
   if (caller.kind !== "organizer" || !caller.isAdmin) {
-    throw new HTTPException(403, { message: "Admin role required" });
+    throw new ApiError(403, "admin_required");
   }
   c.set("organizer", { userId: caller.userId, isAdmin: true });
   await next();
@@ -127,7 +127,7 @@ export const requireAdmin = createMiddleware<OrganizerEnv>(async (c, next) => {
 export const requireParticipant = createMiddleware<ParticipantEnv>(async (c, next) => {
   const caller = await authenticate(c);
   if (caller.kind !== "participant") {
-    throw new HTTPException(403, { message: "Participant role required" });
+    throw new ApiError(403, "participant_required");
   }
   c.set("participant", caller.participant);
   await next();
@@ -143,10 +143,10 @@ export const requireSpaceMember = createMiddleware<MemberEnv>(async (c, next) =>
 export const loadOwnedSpace = async (spaceId: string, organizer: Organizer) => {
   const [space] = await db.select().from(spaces).where(eq(spaces.id, spaceId));
   if (!space) {
-    throw new HTTPException(404, { message: "Space not found" });
+    throw new ApiError(404, "space_not_found");
   }
   if (!organizer.isAdmin && space.organizerId !== organizer.userId) {
-    throw new HTTPException(403, { message: "You do not own this space" });
+    throw new ApiError(403, "space_not_owned");
   }
   return space;
 };
@@ -154,7 +154,7 @@ export const loadOwnedSpace = async (spaceId: string, organizer: Organizer) => {
 export const loadVisibleTemplate = async (templateId: string, organizer: Organizer) => {
   const [template] = await db.select().from(templates).where(eq(templates.id, templateId));
   if (!template || (!organizer.isAdmin && !template.isPublic && template.creatorId !== organizer.userId)) {
-    throw new HTTPException(404, { message: "Template not found" });
+    throw new ApiError(404, "template_not_found");
   }
   return template;
 };
@@ -162,7 +162,7 @@ export const loadVisibleTemplate = async (templateId: string, organizer: Organiz
 export const loadOwnedTemplate = async (templateId: string, organizer: Organizer) => {
   const template = await loadVisibleTemplate(templateId, organizer);
   if (!organizer.isAdmin && template.creatorId !== organizer.userId) {
-    throw new HTTPException(403, { message: "You do not own this template" });
+    throw new ApiError(403, "template_not_owned");
   }
   return template;
 };
@@ -170,7 +170,7 @@ export const loadOwnedTemplate = async (templateId: string, organizer: Organizer
 export const assertSpaceAccess = async (spaceId: string, caller: Caller) => {
   if (caller.kind === "participant") {
     if (caller.participant.spaceId !== spaceId) {
-      throw new HTTPException(403, { message: "You are not a participant of this space" });
+      throw new ApiError(403, "not_space_participant");
     }
     return;
   }
@@ -180,7 +180,7 @@ export const assertSpaceAccess = async (spaceId: string, caller: Caller) => {
 export const loadChallengeForCaller = async (challengeId: string, caller: Caller) => {
   const [challenge] = await db.select().from(challenges).where(eq(challenges.id, challengeId));
   if (!challenge) {
-    throw new HTTPException(404, { message: "Challenge not found" });
+    throw new ApiError(404, "challenge_not_found");
   }
   await assertSpaceAccess(challenge.spaceId, caller);
   return challenge;
