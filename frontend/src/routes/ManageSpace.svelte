@@ -3,7 +3,7 @@
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
   import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
@@ -104,7 +104,7 @@
                 <Badge variant="secondary">{STATUS_LABELS[challengeStatus(challenge)]}</Badge>
               </CardTitle>
               <CardDescription>
-                {new Date(challenge.startDate).toLocaleDateString()} – {new Date(challenge.endDate).toLocaleDateString()}
+                {formatChallengePeriod(challenge)}
               </CardDescription>
               <CardAction class="self-center">
                 <ChevronRightIcon class="text-muted-foreground size-4 transition-transform group-hover:translate-x-1" />

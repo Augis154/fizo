@@ -126,12 +126,19 @@ export const templateResponseSchema = v.object({
 });
 
 // Challenges
+
+/** An exact instant. A bare date or a time without an offset would mean different moments in different zones. */
+const instantSchema = v.pipe(
+  v.string(),
+  v.isoTimestamp("Use an ISO timestamp with a time zone, e.g. 2026-12-01T00:00:00+02:00"),
+  v.toDate()
+);
+
 export const createChallengeSchema = v.object({
   templateId: uuidSchema,
   title: v.pipe(v.string(), v.minLength(1), v.maxLength(255)),
-  startDate: v.pipe(v.string(), v.toDate()),
-  endDate: v.pipe(v.string(), v.toDate()),
-  status: v.string(),
+  startDate: instantSchema,
+  endDate: instantSchema,
 });
 
 export const updateChallengeSchema = v.partial(createChallengeSchema);
@@ -143,7 +150,6 @@ export const challengeResponseSchema = v.object({
   title: v.string(),
   startDate: v.date(),
   endDate: v.date(),
-  status: v.string(),
   createdAt: v.string(),
 });
 

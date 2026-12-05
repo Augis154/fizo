@@ -2,6 +2,7 @@ import { HTTPException } from "hono/http-exception";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 
 import {
+  challengeStatus,
   parseRawMetricsFor,
   rankByScore,
   safeParseTemplateConfig,
@@ -88,4 +89,21 @@ export const rankResults = <T extends Rankable>(config: TemplateConfig, rows: T[
     : sorted;
 
   return kept.map((row, index) => ({ ...row, rank: index + 1 }));
+};
+
+/** Rejects a participant's submission before a challenge starts or after it ends. */
+export const assertChallengeOpen = (challenge: Challenge) => {
+  const status = challengeStatus(challenge);
+  if (status !== "active") {
+    throw new HTTPException(409, {
+      message: status === "upcoming" ? "This challenge has not started yet" : "This challenge has finished",
+    });
+  }
+};
+
+/** Rejects a period that ends before it begins, or as it does, so would never be open. */
+export const assertValidPeriod = ({ startDate, endDate }: { startDate: Date; endDate: Date }) => {
+  if (endDate <= startDate) {
+    throw new HTTPException(400, { message: "A challenge has to end after it starts" });
+  }
 };

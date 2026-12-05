@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
   import Link from "$lib/components/Link.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
@@ -21,8 +21,6 @@
       return { space, challenges };
     })()
   );
-
-  const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
   const GROUPS = [
     { key: "active", title: STATUS_LABELS.active, description: "You can submit results for these." },
@@ -71,7 +69,7 @@
                 {/if}
               </CardTitle>
               <CardDescription>
-                {formatDate(challenge.startDate)} – {formatDate(challenge.endDate)}
+                {formatChallengePeriod(challenge)}
               </CardDescription>
             </CardHeader>
 

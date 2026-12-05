@@ -14,7 +14,7 @@ import {
   requireSpaceMember,
   type Caller,
 } from "../auth";
-import { scoreSubmission } from "../scoring";
+import { assertChallengeOpen, scoreSubmission } from "../scoring";
 
 const loadResultForCaller = async (resultId: string, caller: Caller) => {
   const [result] = await db.select().from(challenge_results).where(eq(challenge_results.id, resultId));
@@ -84,7 +84,9 @@ const routes = new Hono()
     describeRoute({
       operationId: "Update Challenge Result",
       tags: ["Challenges Results"],
-      description: "Update and re-score a result. Allowed for the participant who submitted it and the space organizer.",
+      description:
+        "Update and re-score a result. Allowed for the participant who submitted it, while the challenge is open, " +
+        "and for the space organizer at any time.",
       security: bearerSecurity,
       responses: {
         200: {
@@ -99,6 +101,7 @@ const routes = new Hono()
         401: { description: "Not authenticated" },
         403: { description: "No permission to update this result" },
         404: { description: "Challenge result not found" },
+        409: { description: "The challenge is not open, so a participant can no longer change the result" },
       },
     }),
     requireSpaceMember,
@@ -114,6 +117,10 @@ const routes = new Hono()
       const { rawMetrics } = c.req.valid("json");
       if (rawMetrics === undefined) {
         return c.json(result, 200);
+      }
+      // Organizers correct results after a challenge has closed, so only participants are held to it.
+      if (caller.kind === "participant") {
+        assertChallengeOpen(challenge);
       }
 
       const scored = await scoreSubmission(challenge, result.participantId, rawMetrics);

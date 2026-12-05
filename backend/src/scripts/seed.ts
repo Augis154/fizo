@@ -319,6 +319,14 @@ await db.transaction(async (tx) => {
     [wodTemplate.id, wodConfig],
   ]);
 
+  /** Local midnight at the start of the day `offset` days from today. */
+  const midnight = (offset: number) => {
+    const date = new Date(now);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + offset);
+    return date;
+  };
+
   const spaceDefinitions = [
     {
       organizerId: jonas.id,
@@ -326,8 +334,8 @@ await db.transaction(async (tx) => {
       title: "Vilniaus bataliono testas 2026",
       participantCount: 8,
       challenges: [
-        { title: "Pavasario testas", templateId: armyTemplate.id, start: -60, end: -45, status: "finished" },
-        { title: "Rudens testas", templateId: armyTemplate.id, start: -5, end: 10, status: "active" },
+        { title: "Pavasario testas", templateId: armyTemplate.id, start: -60, end: -45 },
+        { title: "Rudens testas", templateId: armyTemplate.id, start: -5, end: 10 },
       ],
     },
     {
@@ -336,8 +344,8 @@ await db.transaction(async (tx) => {
       title: "Draugų WOD lyga",
       participantCount: 5,
       challenges: [
-        { title: "Rugsėjo WOD", templateId: wodTemplate.id, start: -20, end: 10, status: "active" },
-        { title: "Spalio WOD", templateId: wodTemplate.id, start: 15, end: 45, status: "upcoming" },
+        { title: "Rugsėjo WOD", templateId: wodTemplate.id, start: -20, end: 10 },
+        { title: "Spalio WOD", templateId: wodTemplate.id, start: 15, end: 45 },
       ],
     },
     {
@@ -346,14 +354,13 @@ await db.transaction(async (tx) => {
       title: "Hyrox Kaunas 2026",
       participantCount: 10,
       challenges: [
-        { title: "Hyrox treniruočių iššūkis", templateId: hyroxTemplate.id, start: -30, end: -1, status: "finished" },
-        { title: "Hyrox Kaunas finalas", templateId: hyroxTemplate.id, start: -2, end: 5, status: "active" },
+        { title: "Hyrox treniruočių iššūkis", templateId: hyroxTemplate.id, start: -30, end: -1 },
+        { title: "Hyrox Kaunas finalas", templateId: hyroxTemplate.id, start: -2, end: 5 },
         {
           title: "Kariuomenės testas Hyrox sportininkams",
           templateId: armyTemplate.id,
           start: -3,
           end: 20,
-          status: "active",
         },
       ],
     },
@@ -373,14 +380,16 @@ await db.transaction(async (tx) => {
       .returning();
 
     for (const c of definition.challenges) {
-      const startDate = new Date(now + c.start * DAY);
-      const endDate = new Date(now + c.end * DAY);
+      // Whole days, as an organiser would set them: midnight to the midnight after the last day.
+      const startDate = midnight(c.start);
+      const endDate = midnight(c.end + 1);
       const [challenge] = await tx
         .insert(challenges)
-        .values({ spaceId: space.id, templateId: c.templateId, title: c.title, startDate, endDate, status: c.status })
+        .values({ spaceId: space.id, templateId: c.templateId, title: c.title, startDate, endDate })
         .returning();
 
-      if (c.status === "upcoming") continue;
+      // Not started yet, so nobody can have submitted.
+      if (c.start > 0) continue;
 
       const config = configByTemplate.get(c.templateId)!;
       const resultsEnd = Math.min(endDate.getTime(), now);

@@ -50,7 +50,6 @@ export const challenges = table("challenge", {
   title: varchar({ length: 255 }).notNull(),
   startDate: timestamp({ withTimezone: true }).notNull(),
   endDate: timestamp({ withTimezone: true }).notNull(),
-  status: varchar({ length: 20 }).default("active").notNull(),
   createdAt: timestamp().defaultNow().notNull(),
 });
 

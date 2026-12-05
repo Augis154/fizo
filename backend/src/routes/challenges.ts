@@ -29,7 +29,7 @@ import {
   requireParticipant,
   requireSpaceMember,
 } from "../auth";
-import { loadChallengeConfig, rankResults, scoreSubmission } from "../scoring";
+import { assertChallengeOpen, assertValidPeriod, loadChallengeConfig, rankResults, scoreSubmission } from "../scoring";
 
 type SortableEntry = {
   rank: number;
@@ -167,6 +167,7 @@ const routes = new Hono()
             },
           },
         },
+        400: { description: "Invalid body, or endDate would not be after startDate" },
         401: { description: "Not authenticated" },
         403: { description: "You do not own this challenge's space" },
         404: { description: "Challenge or template not found" },
@@ -183,6 +184,10 @@ const routes = new Hono()
       const updatedData = c.req.valid("json");
       if (Object.keys(updatedData).length === 0) {
         return c.json(challenge, 200);
+      }
+      // Either date may be changed alone, so the new one is checked against the stored one.
+      if (updatedData.startDate || updatedData.endDate) {
+        assertValidPeriod({ ...challenge, ...updatedData });
       }
       if (updatedData.templateId) {
         await loadVisibleTemplate(updatedData.templateId, c.var.organizer);
@@ -350,7 +355,9 @@ const routes = new Hono()
     describeRoute({
       operationId: "Create Challenge Result",
       tags: ["Challenges"],
-      description: "Submit a result for a challenge as the authenticated participant",
+      description:
+        "Submit a result for a challenge as the authenticated participant. Only while the challenge is open, " +
+        "from its startDate up to its endDate.",
       security: bearerSecurity,
       responses: {
         201: {
@@ -365,6 +372,7 @@ const routes = new Hono()
         401: { description: "Not authenticated" },
         403: { description: "Participant role required, or challenge is not in the participant's space" },
         404: { description: "Challenge not found" },
+        409: { description: "The challenge is not open for results" },
       },
     }),
     requireParticipant,
@@ -373,6 +381,7 @@ const routes = new Hono()
     async (c) => {
       const participant = c.var.participant;
       const challenge = await loadChallengeForCaller(c.req.valid("param").id, { kind: "participant", participant });
+      assertChallengeOpen(challenge);
 
       const scored = await scoreSubmission(challenge, participant.id, c.req.valid("json").rawMetrics);
 

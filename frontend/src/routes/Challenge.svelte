@@ -2,7 +2,7 @@
   import { formatTime, parseTemplateConfig } from "shared";
 
   import { api, unwrap } from "$lib/api";
-  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
+  import { challengeStatus, formatChallengePeriod, STATUS_LABELS } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import ResultForm from "$lib/components/ResultForm.svelte";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
@@ -54,9 +54,7 @@
   <div class="space-y-1">
     <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
     <p class="text-muted-foreground text-sm">
-      {template.title} · {new Date(challenge.startDate).toLocaleDateString()} – {new Date(
-        challenge.endDate
-      ).toLocaleDateString()}
+      {template.title} · {formatChallengePeriod(challenge)}
     </p>
   </div>
 

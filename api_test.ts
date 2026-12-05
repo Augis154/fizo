@@ -217,9 +217,24 @@ await expectStatus("/spaces/join/does-not-exist", {}, 404);
 // Challenges
 const startDate = new Date().toISOString();
 const endDate = new Date(Date.now() + 1000 * 60 * 60 * 24).toISOString();
-const challengeBody = { title: "H1 Challenge", templateId: privateTemplateId, startDate, endDate, status: "active" };
+const challengeBody = { title: "H1 Challenge", templateId: privateTemplateId, startDate, endDate };
 
 await expectStatus(`/spaces/${spaceId}/challenges`, { method: "POST", token: tokenB, body: challengeBody }, 403);
+// Dates are exact instants: without a time and an offset they would depend on someone's time zone.
+for (const vague of ["2026-12-01", "2026-12-01T00:00:00"]) {
+  await expectStatus(
+    `/spaces/${spaceId}/challenges`,
+    { method: "POST", token: tokenA, body: { ...challengeBody, startDate: vague } },
+    400
+  );
+}
+for (const early of [startDate, new Date(Date.now() - 1000 * 60 * 60).toISOString()]) {
+  await expectStatus(
+    `/spaces/${spaceId}/challenges`,
+    { method: "POST", token: tokenA, body: { ...challengeBody, endDate: early } },
+    400
+  );
+}
 body = await expectStatus(`/spaces/${spaceId}/challenges`, { method: "POST", token: tokenA, body: challengeBody }, 201);
 const challengeId: string = body.id;
 
@@ -232,6 +247,10 @@ body = await expectStatus(
   200
 );
 assert(body.title === "Updated Challenge", "Challenge update did not change the title");
+// One date changed alone is still checked against the other.
+for (const dates of [{ endDate: startDate }, { startDate: endDate }]) {
+  await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: dates }, 400);
+}
 await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenB, body: { title: "Hijack" } }, 403);
 
 // Participants
@@ -348,6 +367,32 @@ body = await expectStatus(
 );
 assert(body.participantId === participantResultOwner, "An organizer edit must not change whose result it is");
 assert(body.totalScore === "60.00", "An organizer edit should be scored on the server");
+
+// Results are accepted only between a challenge's dates; its organizer may still correct them.
+const DAY = 1000 * 60 * 60 * 24;
+for (const offset of [-10, 10]) {
+  const dates = {
+    startDate: new Date(Date.now() + offset * DAY).toISOString(),
+    endDate: new Date(Date.now() + (offset + 1) * DAY).toISOString(),
+  };
+  await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: dates }, 200);
+  await expectStatus(
+    `/challenges/${challengeId}/results`,
+    { method: "POST", token: participant1Token, body: { rawMetrics: { repetitions: 15 } } },
+    409
+  );
+  await expectStatus(
+    `/challenge-results/${challengeResultId}`,
+    { method: "PATCH", token: participant1Token, body: { rawMetrics: { repetitions: 15 } } },
+    409
+  );
+  await expectStatus(
+    `/challenge-results/${challengeResultId}`,
+    { method: "PATCH", token: tokenA, body: { rawMetrics: { repetitions: 12 } } },
+    200
+  );
+}
+await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { startDate, endDate } }, 200);
 
 // Rejoining after losing the session returns the earlier results.
 body = await expectStatus(`/spaces/join/${shortId}`, { method: "POST", body: { name: "Participant 1" } }, 200);

@@ -32,6 +32,7 @@ import {
   requireOrganizer,
   requireSpaceMember,
 } from "../auth";
+import { assertValidPeriod } from "../scoring";
 
 const routes = new Hono()
   .get(
@@ -230,6 +231,7 @@ const routes = new Hono()
             },
           },
         },
+        400: { description: "Invalid body, or endDate is not after startDate" },
         401: { description: "Not authenticated" },
         403: { description: "You do not own this space" },
         404: { description: "Space or template not found" },
@@ -241,6 +243,7 @@ const routes = new Hono()
     async (c) => {
       const space = await loadOwnedSpace(c.req.valid("param").id, c.var.organizer);
       const body = c.req.valid("json");
+      assertValidPeriod(body);
       await loadVisibleTemplate(body.templateId, c.var.organizer);
 
       const [created] = await db
