@@ -8,39 +8,36 @@
   import AppShell from "$lib/components/AppShell.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
-  import { Toaster } from "$lib/components/ui/sonner";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import { location, matchRoute } from "$lib/router.svelte";
   import { goto, ROUTES, routeEntries, type RouteName } from "$lib/routes";
   import { session } from "$lib/session.svelte";
-  import Challenge from "./routes/Challenge.svelte";
-  import Dashboard from "./routes/Dashboard.svelte";
-  import History from "./routes/History.svelte";
-  import Join from "./routes/Join.svelte";
-  import Landing from "./routes/Landing.svelte";
-  import Leaderboard from "./routes/Leaderboard.svelte";
-  import Login from "./routes/Login.svelte";
-  import ManageResults from "./routes/ManageResults.svelte";
-  import ManageSpace from "./routes/ManageSpace.svelte";
-  import Register from "./routes/Register.svelte";
-  import Space from "./routes/Space.svelte";
 
   /**
-   * The page for each route in `$lib/routes`. Declaring it as a complete `Record<RouteName, …>`
-   * means a route added to the config without a page here is a type error.
+   * The page for each route in `$lib/routes`, fetched when first visited so that opening the app
+   * downloads only the page asked for. Declaring it as a complete `Record<RouteName, …>` means a
+   * route added to the config without a page here is a type error.
    */
-  const pages: Record<RouteName, Component<any>> = {
-    home: Landing,
-    login: Login,
-    register: Register,
-    dashboard: Dashboard,
-    manageSpace: ManageSpace,
-    manageResults: ManageResults,
-    join: Join,
-    space: Space,
-    challenge: Challenge,
-    leaderboard: Leaderboard,
-    myResults: History,
+  const pages: Record<RouteName, () => Promise<{ default: Component<any> }>> = {
+    home: () => import("./routes/Landing.svelte"),
+    login: () => import("./routes/Login.svelte"),
+    register: () => import("./routes/Register.svelte"),
+    dashboard: () => import("./routes/Dashboard.svelte"),
+    manageSpace: () => import("./routes/ManageSpace.svelte"),
+    manageResults: () => import("./routes/ManageResults.svelte"),
+    join: () => import("./routes/Join.svelte"),
+    space: () => import("./routes/Space.svelte"),
+    challenge: () => import("./routes/Challenge.svelte"),
+    leaderboard: () => import("./routes/Leaderboard.svelte"),
+    myResults: () => import("./routes/History.svelte"),
   };
+
+  // A page already fetched is handed back as it is, so returning to it shows no loading state.
+  const loaded: Partial<Record<RouteName, Component<any>>> = {};
+  const load = (name: RouteName) => loaded[name] ?? pages[name]().then((module) => (loaded[name] = module.default));
+
+  // Nothing raises a toast before the user acts, so its container need not hold up the first paint.
+  const toaster = import("$lib/components/ui/sonner");
 
   const matched = $derived.by(() => {
     for (const [name, route] of routeEntries) {
@@ -57,7 +54,9 @@
 </script>
 
 <ModeWatcher />
-<Toaster />
+{#await toaster then { Toaster }}
+  <Toaster />
+{/await}
 
 {#snippet path()}<code>{location.path}</code>{/snippet}
 
@@ -87,10 +86,23 @@
       </AlertDescription>
     </Alert>
   {:else}
-    {@const Page = pages[matched.name]}
     <!-- Keyed so switching between two matches of the same route remounts with fresh state. -->
     {#key location.path}
-      <Page {...matched.params} />
+      {#await load(matched.name)}
+        <Skeleton class="h-10 w-64" />
+        <Skeleton class="h-40 w-full" />
+      {:then Page}
+        <Page {...matched.params} />
+      {:catch}
+        <!-- Offline, or a new version was deployed and this one's files are gone. Reloading fixes both. -->
+        <Alert variant="destructive">
+          <AlertTitle>{m.load_page()}</AlertTitle>
+          <AlertDescription>
+            {m.page_check_connection()}
+            <Button variant="link" class="h-auto p-0" onclick={() => window.location.reload()}>{m.page_reload()}</Button>
+          </AlertDescription>
+        </Alert>
+      {/await}
     {/key}
   {/if}
 </AppShell>

@@ -52,6 +52,8 @@
   "page_join_first": "Pirmiausia prisijunkite prie erdvės",
   "page_participants_only": "Šis puslapis skirtas sporto erdvės dalyviams. Atverkite organizatoriaus atsiųstą prisijungimo nuorodą.",
   "page_enter_join_code": "Įvesti prisijungimo kodą",
+  "page_check_connection": "Patikrinkite ryšį ir bandykite dar kartą.",
+  "page_reload": "Įkelti iš naujo",
 
   "landing_title": "Fiksuokite savo rezultatus",
   "landing_intro": "Įveskite, ką pasiekėte sporto erdvės iššūkiuose, matykite pagal jos taisykles apskaičiuotus taškus ir sekite pažangą reitingų lentelėje.",
@@ -98,6 +100,7 @@
   "load_my_results": "Nepavyko įkelti jūsų rezultatų",
   "load_leaderboard": "Nepavyko įkelti reitingų",
   "load_templates": "Nepavyko įkelti šablonų",
+  "load_page": "Nepavyko įkelti puslapio",
 
   "dashboard_role_admin": "Administratorius",
   "dashboard_role_organiser": "Organizatorius",

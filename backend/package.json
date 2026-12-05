@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "bun --env-file=../.env run --hot src/index.ts",
+    "build": "bun build src/index.ts --target=bun --outdir=dist --sourcemap=linked",
+    "start": "NODE_ENV=production bun --env-file=../.env dist/index.js",
     "db:push": "bun --env-file=../.env --bun drizzle-kit push",
     "db:migrate": "bun --env-file=../.env --bun drizzle-kit migrate",
     "db:studio": "bun --env-file=../.env --bun drizzle-kit studio",

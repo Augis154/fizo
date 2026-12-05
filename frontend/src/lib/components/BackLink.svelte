@@ -5,6 +5,7 @@
   import Link from "$lib/components/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
   import type { ParamsOf, Route } from "$lib/routes";
+  import { cn } from "$lib/utils";
 
   type Props = {
     to: R;
@@ -17,7 +18,7 @@
 
 <!-- The negative margin cancels the button's padding and border, so the arrow lines up with the
      page title while the hover background keeps its breathing room. -->
-<Link {to} {params} class={buttonVariants({ variant: "ghost", size: "sm", class: "-ml-[13px]" })}>
+<Link {to} {params} class={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-[13px]")}>
   <ArrowLeftIcon />
   {@render children()}
 </Link>

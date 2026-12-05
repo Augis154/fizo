@@ -18,6 +18,7 @@
   import { Separator } from "$lib/components/ui/separator";
   import { goto, ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";
+  import { cn } from "$lib/utils";
 
   let { children }: { children: Snippet } = $props();
 
@@ -49,7 +50,7 @@
 
 {#snippet barLinks()}
   {#each links as link (link.label)}
-    <Link to={link.to} class={buttonVariants({ variant: "ghost", size: "sm" })}>
+    <Link to={link.to} class={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
       <link.icon />
       {link.label}
     </Link>

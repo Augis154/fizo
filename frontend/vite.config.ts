@@ -21,9 +21,15 @@ export default defineConfig({
       },
     },
   },
+  // `bun run start` serves the built app where the dev server would be, so `CORS_ORIGIN` still matches.
+  // It fails rather than move to another port, which the API would refuse.
+  preview: { port: 5173, strictPort: true },
   resolve: {
-    alias: {
-      $lib: path.resolve("./src/lib"),
-    },
+    alias: [
+      { find: "$lib", replacement: path.resolve("./src/lib") },
+      // The full build carries a class merger of its own, a second copy of what `cn` does. Lite
+      // leaves merging to the caller, so always pass a variant function's result through `cn`.
+      { find: /^tailwind-variants$/, replacement: "tailwind-variants/lite" },
+    ],
   },
 });

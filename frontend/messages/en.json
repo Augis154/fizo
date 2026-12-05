@@ -52,6 +52,8 @@
   "page_join_first": "Join a space first",
   "page_participants_only": "This page is for participants of a sports space. Open the join link your organiser gave you.",
   "page_enter_join_code": "Enter a join code",
+  "page_check_connection": "Check your connection and try again.",
+  "page_reload": "Reload",
 
   "landing_title": "Record your results",
   "landing_intro": "Enter what you achieved in a sports space's challenges, see your points worked out against its scoring rules, and follow your progress on the leaderboard.",
@@ -98,6 +100,7 @@
   "load_my_results": "Could not load your results",
   "load_leaderboard": "Could not load the leaderboard",
   "load_templates": "Could not load templates",
+  "load_page": "Could not load the page",
 
   "dashboard_role_admin": "Admin",
   "dashboard_role_organiser": "Organiser",
