@@ -1,8 +1,9 @@
 import type { ParticipantGender } from "shared";
 
 /**
- * The participant's session. Participants reach the app through a space's join link rather than by
- * registering, so their tokens are all that identifies them — losing them means joining again.
+ * Who this browser is signed in as: either an organizer with an account, or a participant who came
+ * in through a space's join link. Only one at a time, so every request has one unambiguous token.
+ * A participant's tokens are all that identifies them — losing them means joining again.
  */
 
 export type SessionParticipant = {
@@ -13,13 +14,21 @@ export type SessionParticipant = {
   gender: ParticipantGender | null;
 };
 
-export type Session = {
-  accessToken: string;
-  refreshToken: string;
-  participant: SessionParticipant;
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: "organizer" | "admin";
 };
 
-const STORAGE_KEY = "fizo.participant";
+export type Tokens = { accessToken: string; refreshToken: string };
+
+export type Session = Tokens &
+  ({ kind: "participant"; participant: SessionParticipant } | { kind: "organizer"; user: SessionUser });
+
+export type SessionKind = Session["kind"];
+
+const STORAGE_KEY = "fizo.session";
 
 const load = (): Session | null => {
   try {
@@ -32,13 +41,23 @@ const load = (): Session | null => {
 
 const store = $state<{ current: Session | null }>({ current: load() });
 
+// Follow sign-ins, refreshes and logouts made in other tabs. Refresh tokens are single-use, so a
+// tab holding on to an old one would be signed out by its next refresh.
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY || event.key === null) store.current = load();
+});
+
 export const session = {
   get current() {
     return store.current;
   },
 
   get participant() {
-    return store.current?.participant ?? null;
+    return store.current?.kind === "participant" ? store.current.participant : null;
+  },
+
+  get user() {
+    return store.current?.kind === "organizer" ? store.current.user : null;
   },
 
   set(next: Session) {
@@ -46,10 +65,16 @@ export const session = {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   },
 
-  /** Replaces just the tokens, keeping the participant, after a refresh. */
-  setTokens(tokens: { accessToken: string; refreshToken: string }) {
+  /** Replaces just the tokens, keeping the identity, after a refresh. */
+  setTokens(tokens: Tokens) {
     if (!store.current) return;
     session.set({ ...store.current, ...tokens });
+  },
+
+  /** Replaces the participant's details, keeping the tokens, after they edit them. */
+  setParticipant(participant: SessionParticipant) {
+    if (store.current?.kind !== "participant") return;
+    session.set({ ...store.current, participant });
   },
 
   clear() {

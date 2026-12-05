@@ -8,6 +8,7 @@
   import { session } from "$lib/session.svelte";
 
   const participant = $derived(session.participant);
+  const user = $derived(session.user);
 
   let code = $state("");
 
@@ -28,7 +29,14 @@
   </CardHeader>
 
   <CardContent class="space-y-6">
-    {#if participant}
+    {#if user}
+      <div class="space-y-3">
+        <p class="text-sm">
+          You are logged in as <span class="font-medium">{user.name}</span>.
+        </p>
+        <Link to={ROUTES.dashboard} class={buttonVariants()}>Go to the dashboard</Link>
+      </div>
+    {:else if participant}
       <div class="space-y-3">
         <p class="text-sm">
           You are taking part as <span class="font-medium">{participant.name}</span>.
@@ -48,6 +56,11 @@
         </div>
         <Button type="submit" size="lg" class="h-11" disabled={code.trim() === ""}>Open</Button>
       </form>
+
+      <p class="text-muted-foreground text-sm">
+        Organising? <Link to={ROUTES.login} class="underline underline-offset-4">Log in</Link> or
+        <Link to={ROUTES.register} class="underline underline-offset-4">create an account</Link>.
+      </p>
     {/if}
   </CardContent>
 </Card>

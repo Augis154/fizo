@@ -2,7 +2,7 @@
   import { ParticipantGender } from "shared";
   import { toast } from "svelte-sonner";
 
-  import { api, unwrap } from "$lib/api";
+  import { api, signIn, unwrap } from "$lib/api";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
@@ -10,7 +10,6 @@
   import { Label } from "$lib/components/ui/label";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { goto, ROUTES } from "$lib/routes";
-  import { session } from "$lib/session.svelte";
 
   let { shortId }: { shortId: string } = $props();
 
@@ -34,7 +33,8 @@
           json: { name: name.trim(), age: age ?? undefined, gender: gender ?? undefined },
         })
       );
-      session.set({
+      signIn({
+        kind: "participant",
         accessToken: res.accessToken,
         refreshToken: res.refreshToken,
         participant: {

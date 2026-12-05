@@ -1,8 +1,9 @@
 import { hc } from "hono/client";
 import type { PickResponseByStatusCode } from "hono/client";
+import { untrack } from "svelte";
 import type { ApiType } from "backend";
 
-import { session } from "./session.svelte";
+import { session, type Session } from "./session.svelte";
 
 const BACKEND_URL = import.meta.env.BACKEND_URL ?? "http://localhost:3000";
 
@@ -28,6 +29,9 @@ const refreshOnce = () => {
     const current = session.current;
     if (!current) return false;
     const tokens = await refreshTokens(current.refreshToken);
+    // A logout or a new sign-in, here or in another tab, may have happened while waiting. The
+    // answer then belongs to a session that is gone and must not touch the new one.
+    if (session.current?.refreshToken !== current.refreshToken) return false;
     if (!tokens) {
       session.clear();
       return false;
@@ -40,28 +44,35 @@ const refreshOnce = () => {
   return inFlightRefresh;
 };
 
-const withAuth = (init: RequestInit | undefined, accessToken: string | undefined): RequestInit => {
+// Pages start requests from inside `$derived`. Reading the session untracked keeps a token refresh
+// from re-running those loaders, which would reload the page and wipe a half-filled form.
+const currentSession = () => untrack(() => session.current);
+
+const withAuth = (init: RequestInit | undefined): RequestInit => {
+  const accessToken = currentSession()?.accessToken;
   const headers = new Headers(init?.headers);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   return { ...init, headers };
 };
 
-/** Attaches the participant's bearer token and retries once through a token refresh on 401. */
+/** Attaches the session's bearer token and retries once through a token refresh on 401. */
 const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-  if (url.endsWith(REFRESH_PATH)) {
+  // The auth endpoints take no bearer token, and a 401 from login means wrong credentials, not an
+  // expired session.
+  if (url.startsWith(`${BACKEND_URL}/auth/`)) {
     return fetch(input, init);
   }
 
-  const res = await fetch(input, withAuth(init, session.current?.accessToken));
-  if (res.status !== 401 || !session.current) {
+  const res = await fetch(input, withAuth(init));
+  if (res.status !== 401 || !currentSession()) {
     return res;
   }
 
   if (!(await refreshOnce())) {
     return res;
   }
-  return fetch(input, withAuth(init, session.current?.accessToken));
+  return fetch(input, withAuth(init));
 };
 
 /**
@@ -98,4 +109,26 @@ export const unwrap = async <R extends JsonResponse>(res: R): Promise<JsonOf<R>>
     // Keep the status-based message.
   }
   throw new Error(message);
+};
+
+/** Revokes a session's refresh token on the server. */
+const revoke = async ({ refreshToken }: Session) => {
+  try {
+    await api.auth.logout.$post({ json: { refreshToken } });
+  } catch {
+    // Offline or server down: signing out locally still has to work.
+  }
+};
+
+/** Signs in, revoking whatever session this replaces so it does not stay valid on the server. */
+export const signIn = (next: Session) => {
+  const previous = session.current;
+  session.set(next);
+  if (previous) void revoke(previous);
+};
+
+export const signOut = async () => {
+  const previous = session.current;
+  session.clear();
+  if (previous) await revoke(previous);
 };

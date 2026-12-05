@@ -82,15 +82,12 @@
       const updated = await unwrap(
         await api.participants.me.$patch({ json: { name: name.trim(), age, gender } })
       );
-      session.set({
-        ...session.current!,
-        participant: {
-          id: updated.id,
-          spaceId: updated.spaceId,
-          name: updated.name,
-          age: updated.age,
-          gender: updated.gender,
-        },
+      session.setParticipant({
+        id: updated.id,
+        spaceId: updated.spaceId,
+        name: updated.name,
+        age: updated.age,
+        gender: updated.gender,
       });
       toast.success("Details saved");
       // Scores already stored keep their snapshot; only new results use the updated details.

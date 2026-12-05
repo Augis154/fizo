@@ -10,19 +10,24 @@
   import { goto, ROUTES, routeEntries, type RouteName } from "$lib/routes";
   import { session } from "$lib/session.svelte";
   import Challenge from "./routes/Challenge.svelte";
+  import Dashboard from "./routes/Dashboard.svelte";
   import History from "./routes/History.svelte";
   import Join from "./routes/Join.svelte";
   import Landing from "./routes/Landing.svelte";
   import Leaderboard from "./routes/Leaderboard.svelte";
+  import Login from "./routes/Login.svelte";
+  import Register from "./routes/Register.svelte";
   import Space from "./routes/Space.svelte";
 
   /**
    * The page for each route in `$lib/routes`. Declaring it as a complete `Record<RouteName, …>`
    * means a route added to the config without a page here is a type error.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pages: Record<RouteName, Component<any>> = {
     home: Landing,
+    login: Login,
+    register: Register,
+    dashboard: Dashboard,
     join: Join,
     space: Space,
     challenge: Challenge,
@@ -38,7 +43,10 @@
     return null;
   });
 
-  const blocked = $derived(matched !== null && matched.route.requiresSession === true && session.participant === null);
+  /** The session kind the current page needs and does not have, if any. */
+  const missing = $derived(
+    matched?.route.requires && matched.route.requires !== session.current?.kind ? matched.route.requires : null
+  );
 </script>
 
 <ModeWatcher />
@@ -53,7 +61,15 @@
         <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.home)}>Go to the start</Button>
       </AlertDescription>
     </Alert>
-  {:else if blocked}
+  {:else if missing === "organizer"}
+    <Alert>
+      <AlertTitle>Log in first</AlertTitle>
+      <AlertDescription>
+        This page is for organisers.
+        <Button variant="link" class="h-auto p-0" onclick={() => goto(ROUTES.login)}>Log in</Button>
+      </AlertDescription>
+    </Alert>
+  {:else if missing === "participant"}
     <Alert>
       <AlertTitle>Join a space first</AlertTitle>
       <AlertDescription>

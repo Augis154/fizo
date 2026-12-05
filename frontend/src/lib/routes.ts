@@ -1,4 +1,5 @@
 import { navigate } from "./router.svelte";
+import type { SessionKind } from "./session.svelte";
 
 /**
  * Every route in the app, in one place. Navigation goes through `href`/`goto` and the `<Link>`
@@ -21,20 +22,24 @@ declare const routeBrand: unique symbol;
 
 export type Route<P extends string = string> = {
   readonly path: P;
-  readonly requiresSession?: boolean;
+  /** The kind of session the page needs; public pages leave it out. */
+  readonly requires?: SessionKind;
   readonly [routeBrand]: true;
 };
 
-const defineRoute = <const P extends string>(path: P, options: { requiresSession?: boolean } = {}): Route<P> =>
+const defineRoute = <const P extends string>(path: P, options: { requires?: SessionKind } = {}): Route<P> =>
   ({ path, ...options }) as Route<P>;
 
 export const ROUTES = {
   home: defineRoute("/"),
+  login: defineRoute("/login"),
+  register: defineRoute("/register"),
+  dashboard: defineRoute("/dashboard", { requires: "organizer" }),
   join: defineRoute("/join/:shortId"),
-  space: defineRoute("/space", { requiresSession: true }),
-  challenge: defineRoute("/challenge/:id", { requiresSession: true }),
-  leaderboard: defineRoute("/challenge/:id/board", { requiresSession: true }),
-  myResults: defineRoute("/me", { requiresSession: true }),
+  space: defineRoute("/space", { requires: "participant" }),
+  challenge: defineRoute("/challenge/:id", { requires: "participant" }),
+  leaderboard: defineRoute("/challenge/:id/board", { requires: "participant" }),
+  myResults: defineRoute("/me", { requires: "participant" }),
 };
 
 export type RouteName = keyof typeof ROUTES;
