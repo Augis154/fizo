@@ -5,7 +5,7 @@ import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenge_results } from "../db";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
-import { idParamSchema, updateChallengeResultSchema, challengeResultResponseSchema } from "shared";
+import { challengeStatus, idParamSchema, updateChallengeResultSchema, challengeResultResponseSchema } from "shared";
 import {
   bearerSecurity,
   loadChallengeForCaller,
@@ -13,7 +13,7 @@ import {
   requireSpaceMember,
   type Caller,
 } from "../auth";
-import { assertChallengeOpen, scoreSubmission } from "../scoring";
+import { assertChallengeOpen, assertTemplateUnchanged, scoreSubmission } from "../scoring";
 import { ApiError } from "../errors";
 
 const loadResultForCaller = async (resultId: string, caller: Caller) => {
@@ -86,7 +86,7 @@ const routes = new Hono()
       tags: ["Challenges Results"],
       description:
         "Update and re-score a result. Allowed for the participant who submitted it, while the challenge is open, " +
-        "and for the space organizer at any time.",
+        "and for the space organizer at any time. Nobody can once the template's config has changed.",
       security: bearerSecurity,
       responses: {
         200: {
@@ -101,7 +101,7 @@ const routes = new Hono()
         401: { description: "Not authenticated" },
         403: { description: "No permission to update this result" },
         404: { description: "Challenge result not found" },
-        409: { description: "The challenge is not open, so a participant can no longer change the result" },
+        409: { description: "The challenge is not open to the participant, or its template has changed" },
       },
     }),
     requireSpaceMember,
@@ -122,6 +122,7 @@ const routes = new Hono()
       if (caller.kind === "participant") {
         assertChallengeOpen(challenge);
       }
+      await assertTemplateUnchanged(challenge, result);
 
       const scored = await scoreSubmission(challenge, result.participantId, rawMetrics);
 
@@ -138,22 +139,29 @@ const routes = new Hono()
     describeRoute({
       operationId: "Delete Challenge Result",
       tags: ["Challenges Results"],
-      description: "Delete a result. Allowed for the participant who submitted it and the space organizer.",
+      description:
+        "Delete a result. Allowed for the participant who submitted it, until the challenge finishes, " +
+        "and for the space organizer at any time.",
       security: bearerSecurity,
       responses: {
         204: { description: "Challenge result deleted successfully" },
         401: { description: "Not authenticated" },
         403: { description: "No permission to delete this result" },
         404: { description: "Challenge result not found" },
+        409: { description: "The challenge has finished, so a participant can no longer delete the result" },
       },
     }),
     requireSpaceMember,
     validator("param", idParamSchema),
     async (c) => {
       const caller = c.var.caller;
-      const { result } = await loadResultForCaller(c.req.valid("param").id, caller);
+      const { result, challenge } = await loadResultForCaller(c.req.valid("param").id, caller);
       if (caller.kind === "participant" && result.participantId !== caller.participant.id) {
         throw new ApiError(403, "result_delete_not_own");
+      }
+      // The final standings are the participants' to keep as they are; the organizer may still remove an entry.
+      if (caller.kind === "participant" && challengeStatus(challenge) === "finished") {
+        throw new ApiError(409, "challenge_finished");
       }
 
       await db.delete(challenge_results).where(eq(challenge_results.id, result.id));

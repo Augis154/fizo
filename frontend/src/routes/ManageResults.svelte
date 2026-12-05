@@ -4,10 +4,13 @@
   import { formatDateTime } from "$lib/format";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import { parseTemplateConfig, type ParticipantGender, type RawMetrics } from "shared";
+  import { parseTemplateConfig, scoredBeforeTemplateChange, type ParticipantGender, type RawMetrics } from "shared";
 
   import { api, unwrap } from "$lib/api";
+  import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
+  import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
+  import DeleteChallengeDialog from "$lib/components/DeleteChallengeDialog.svelte";
   import DeleteResultDialog from "$lib/components/DeleteResultDialog.svelte";
   import EditResultDialog from "$lib/components/EditResultDialog.svelte";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
@@ -16,7 +19,7 @@
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import { ROUTES } from "$lib/routes";
+  import { goto, ROUTES } from "$lib/routes";
 
   let { id, challengeId }: { id: string; challengeId: string } = $props();
 
@@ -32,9 +35,17 @@
         api.challenges[":id"].$get({ param: { id: challengeId } }).then(unwrap),
         api.challenges[":id"].template.$get({ param: { id: challengeId } }).then(unwrap),
       ]);
-      return { challenge, config: parseTemplateConfig(template.config) };
+      return { challenge, template, config: parseTemplateConfig(template.config) };
     })()
   );
+
+  // The challenge as last saved, so an edit shows without reloading the page. Dropped on moving to another.
+  let saved = $derived.by(() => {
+    challengeId;
+    return null as { id: string; title: string; startDate: string; endDate: string } | null;
+  });
+  let challengeEditOpen = $state(false);
+  let challengeDeleteOpen = $state(false);
 
   // Every attempt rather than each participant's best, since any one of them may be the wrong one.
   const results = $derived.by(() => {
@@ -68,11 +79,34 @@
 {#await header}
   <Skeleton class="h-10 w-64" />
   <Skeleton class="h-64 w-full" />
-{:then { challenge, config }}
-  <div class="space-y-1">
-    <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
-    <p class="text-muted-foreground text-sm">{m.result_submitted_newest_first()}</p>
+{:then { challenge, template, config }}
+  {@const current = saved ?? challenge}
+  <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+    <div class="min-w-0 space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight break-words">{current.title}</h1>
+      <p class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+        {formatChallengePeriod(current)}
+        <Badge variant="secondary">{STATUS_BADGES[challengeStatus(current)]}</Badge>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2 sm:shrink-0">
+      <Button variant="outline" size="sm" onclick={() => (challengeEditOpen = true)}>
+        <PencilIcon />
+        {m.challenge_edit()}
+      </Button>
+      <Button variant="destructive" size="sm" onclick={() => (challengeDeleteOpen = true)}>
+        <Trash2Icon />
+        {m.challenge_delete()}
+      </Button>
+    </div>
   </div>
+
+  <ChallengeDialog bind:open={challengeEditOpen} spaceId={id} challenge={current} onsaved={(next) => (saved = next)} />
+  <DeleteChallengeDialog
+    bind:open={challengeDeleteOpen}
+    challenge={current}
+    ondeleted={() => goto(ROUTES.manageSpace, { id })}
+  />
 
   <!-- Outside the results `{#await}`, so reloading does not tear it down while it is closing. -->
   <EditResultDialog bind:open={editOpen} result={editing} {config} onsaved={() => (reloadToken += 1)} />
@@ -89,10 +123,13 @@
       {/await}
     </h2>
 
+    <p class="text-muted-foreground text-sm">{m.result_submitted_newest_first()}</p>
+
     {#await results}
       <Skeleton class="h-64 w-full" />
     {:then { items, total }}
       {#each items as result (result.id)}
+        {@const outdated = scoredBeforeTemplateChange(result, template)}
         <Card>
           <!-- Wraps, so on a narrow phone the buttons drop below the name instead of being cut off. -->
           <CardHeader class="flex flex-wrap items-start justify-between gap-2">
@@ -101,10 +138,12 @@
               <CardDescription>{formatDateTime(result.createdAt)}</CardDescription>
             </div>
             <div class="flex gap-2">
-              <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
-                <PencilIcon />
-                {m.common_edit()}
-              </Button>
+              {#if !outdated}
+                <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
+                  <PencilIcon />
+                  {m.common_edit()}
+                </Button>
+              {/if}
               <Button
                 variant="destructive"
                 size="sm"
@@ -115,7 +154,10 @@
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent class="space-y-3">
+            {#if outdated}
+              <p class="text-muted-foreground text-xs">{m.result_template_changed()}</p>
+            {/if}
             <ScoreBreakdown breakdown={result.scores} {config} />
           </CardContent>
         </Card>

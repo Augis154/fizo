@@ -122,6 +122,8 @@ export const templateResponseSchema = v.object({
   type: v.string(),
   isPublic: v.boolean(),
   config: templateConfigSchema,
+  /** When the exercises or scoring rules last changed; `null` if never. */
+  configChangedAt: v.nullable(v.string()),
   createdAt: v.string(),
 });
 

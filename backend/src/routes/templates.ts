@@ -6,7 +6,13 @@ import { validator, resolver, describeRoute } from "hono-openapi";
 import db, { challenges, templates } from "../db";
 import { eq, or } from "drizzle-orm/sql/expressions/conditions";
 import { count } from "drizzle-orm/sql/functions/aggregate";
-import { idParamSchema, createTemplateSchema, updateTemplateSchema, templateResponseSchema } from "shared";
+import {
+  idParamSchema,
+  createTemplateSchema,
+  updateTemplateSchema,
+  templateResponseSchema,
+  safeParseTemplateConfig,
+} from "shared";
 import { bearerSecurity, loadOwnedTemplate, loadVisibleTemplate, requireOrganizer } from "../auth";
 import { ApiError } from "../errors";
 
@@ -106,7 +112,9 @@ const routes = new Hono()
     describeRoute({
       operationId: "Update Template",
       tags: ["Templates"],
-      description: "Update a template owned by the caller",
+      description:
+        "Update a template owned by the caller. Changing its config keeps the scores of existing results, " +
+        "which can then no longer be edited.",
       security: bearerSecurity,
       responses: {
         200: {
@@ -132,7 +140,16 @@ const routes = new Hono()
         return c.json(template, 200);
       }
 
-      const [updated] = await db.update(templates).set(updatedData).where(eq(templates.id, template.id)).returning();
+      // Compared after parsing, so that spelling out a default is not taken for a change.
+      const configChanged =
+        updatedData.config !== undefined &&
+        !Bun.deepEquals(safeParseTemplateConfig(template.config).output, updatedData.config);
+
+      const [updated] = await db
+        .update(templates)
+        .set({ ...updatedData, ...(configChanged && { configChangedAt: new Date() }) })
+        .where(eq(templates.id, template.id))
+        .returning();
       return c.json(updated, 200);
     }
   )

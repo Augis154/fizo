@@ -5,6 +5,7 @@ import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenge_results, challenges, participants, templates } from "../db";
 import { and, eq, gte, lte } from "drizzle-orm/sql/expressions/conditions";
+import { count } from "drizzle-orm/sql/functions/aggregate";
 import { asc } from "drizzle-orm/sql/expressions/select";
 import {
   idParamSchema,
@@ -156,7 +157,8 @@ const routes = new Hono()
     describeRoute({
       operationId: "Update Challenge",
       tags: ["Challenges"],
-      description: "Update a challenge in a space owned by the caller",
+      description:
+        "Update a challenge in a space owned by the caller. Its template can only be changed while it has no results.",
       security: bearerSecurity,
       responses: {
         200: {
@@ -171,6 +173,7 @@ const routes = new Hono()
         401: { description: "Not authenticated" },
         403: { description: "You do not own this challenge's space" },
         404: { description: "Challenge or template not found" },
+        409: { description: "The template cannot be changed, as results have been submitted" },
       },
     }),
     requireOrganizer,
@@ -189,8 +192,17 @@ const routes = new Hono()
       if (updatedData.startDate || updatedData.endDate) {
         assertValidPeriod({ ...challenge, ...updatedData });
       }
-      if (updatedData.templateId) {
+      // Sending the current template again changes nothing, so it is let through.
+      if (updatedData.templateId && updatedData.templateId !== challenge.templateId) {
         await loadVisibleTemplate(updatedData.templateId, c.var.organizer);
+        // Results were entered for the old template's exercises, and could no longer be edited under another.
+        const [submitted] = await db
+          .select({ count: count() })
+          .from(challenge_results)
+          .where(eq(challenge_results.challengeId, challenge.id));
+        if (submitted.count > 0) {
+          throw new ApiError(409, "challenge_has_results");
+        }
       }
 
       const [updated] = await db.update(challenges).set(updatedData).where(eq(challenges.id, challenge.id)).returning();

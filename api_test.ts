@@ -254,6 +254,12 @@ for (const dates of [{ endDate: startDate }, { startDate: endDate }]) {
 }
 await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenB, body: { title: "Hijack" } }, 403);
 
+// The template may be swapped while nothing has been submitted.
+for (const templateId of [publicTemplateId, privateTemplateId]) {
+  body = await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { templateId } }, 200);
+  assert(body.templateId === templateId, "Challenge update did not change the template");
+}
+
 // Participants
 body = await expectStatus(
   `/spaces/join/${shortId}`,
@@ -369,6 +375,19 @@ body = await expectStatus(
 assert(body.participantId === participantResultOwner, "An organizer edit must not change whose result it is");
 assert(body.totalScore === "60.00", "An organizer edit should be scored on the server");
 
+// Once there are results the template is fixed, though sending the current one again is not a change.
+body = await expectStatus(
+  `/challenges/${challengeId}`,
+  { method: "PATCH", token: tokenA, body: { templateId: publicTemplateId } },
+  409
+);
+assert(body.code === "challenge_has_results", "A refused template change should say why");
+await expectStatus(
+  `/challenges/${challengeId}`,
+  { method: "PATCH", token: tokenA, body: { templateId: privateTemplateId } },
+  200
+);
+
 // Results are accepted only between a challenge's dates; its organizer may still correct them.
 const DAY = 1000 * 60 * 60 * 24;
 for (const offset of [-10, 10]) {
@@ -392,7 +411,45 @@ for (const offset of [-10, 10]) {
     { method: "PATCH", token: tokenA, body: { rawMetrics: { repetitions: 12 } } },
     200
   );
+  // After the end a participant cannot withdraw a result either. The organizer can, tested further down.
+  if (offset < 0) {
+    body = await expectStatus(`/challenge-results/${challengeResultId}`, { method: "DELETE", token: participant1Token }, 409);
+    assert(body.code === "challenge_finished", "A refused delete should say why");
+  }
 }
+await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { startDate, endDate } }, 200);
+
+// A template can be edited at any time, but results scored before its config changed are then frozen.
+const resubmit = { method: "PATCH", token: tokenA, body: { rawMetrics: { repetitions: 12 } } };
+const editTemplate = (changes: object) =>
+  expectStatus(`/templates/${privateTemplateId}`, { method: "PATCH", token: tokenA, body: changes }, 200);
+// Neither a rename nor sending the same config again is a change to how results are scored.
+body = await editTemplate({ title: "Renamed Template", config: testConfig });
+assert(body.configChangedAt === null, "An unchanged config should not be marked as changed");
+await expectStatus(`/challenge-results/${challengeResultId}`, resubmit, 200);
+body = await editTemplate({ config: { ...testConfig, exercises: [{ ...testConfig.exercises[0], passPoints: 50 }] } });
+assert(body.configChangedAt !== null, "A changed config should be marked");
+for (const token of [tokenA, participant1Token]) {
+  body = await expectStatus(`/challenge-results/${challengeResultId}`, { ...resubmit, token }, 409);
+  assert(body.code === "result_template_changed", "A frozen result should say why");
+}
+// Results submitted under the new config are edited as usual.
+body = await expectStatus(
+  `/challenges/${challengeId}/results`,
+  { method: "POST", token: participant1Token, body: { rawMetrics: { repetitions: 9 } } },
+  201
+);
+await expectStatus(`/challenge-results/${body.id}`, resubmit, 200);
+await expectStatus(`/challenge-results/${body.id}`, { method: "DELETE", token: tokenA }, 204);
+// The organizer may remove a result even from a finished challenge.
+body = await expectStatus(
+  `/challenges/${challengeId}/results`,
+  { method: "POST", token: participant1Token, body: { rawMetrics: { repetitions: 7 } } },
+  201
+);
+const finished = { startDate: new Date(Date.now() - 2 * DAY).toISOString(), endDate: new Date(Date.now() - DAY).toISOString() };
+await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: finished }, 200);
+await expectStatus(`/challenge-results/${body.id}`, { method: "DELETE", token: tokenA }, 204);
 await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { startDate, endDate } }, 200);
 
 // Rejoining after losing the session returns the earlier results.

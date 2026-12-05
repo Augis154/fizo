@@ -3,11 +3,13 @@
   import { describeError } from "$lib/errors";
   import { formatDate } from "$lib/format";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
+  import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
   import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
   import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
   import Link from "$lib/components/Link.svelte";
@@ -27,12 +29,17 @@
   // The new title after a rename, so the page need not reload to show it.
   let renamed = $state<string | null>(null);
 
-  const challenges = $derived(
-    (async () => {
+  // Bumped after a challenge is created to re-run the loader.
+  let reloadToken = $state(0);
+  let createOpen = $state(false);
+
+  const challenges = $derived.by(() => {
+    reloadToken;
+    return (async () => {
       const found = await unwrap(await api.spaces[":id"].challenges.$get({ param: { id } }));
       return found.toSorted((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
-    })()
-  );
+    })();
+  });
 
   // Loaded apart from the space, so one failing does not hide the other.
   const participants = $derived(
@@ -84,16 +91,22 @@
   </Card>
 
   <section class="space-y-3">
-    <h2 class="text-lg font-medium">
-      {m.space_challenges()}
-      {#await challenges then items}
-        {#if items.length > 0}
-          <Badge variant="secondary">{items.length}</Badge>
-        {/if}
-      {:catch}
-        <!-- The failure is reported below. -->
-      {/await}
-    </h2>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg font-medium">
+        {m.space_challenges()}
+        {#await challenges then items}
+          {#if items.length > 0}
+            <Badge variant="secondary">{items.length}</Badge>
+          {/if}
+        {:catch}
+          <!-- The failure is reported below. -->
+        {/await}
+      </h2>
+      <Button size="sm" onclick={() => (createOpen = true)}>
+        <PlusIcon />
+        {m.challenge_new()}
+      </Button>
+    </div>
 
     {#await challenges}
       <Skeleton class="h-24 w-full" />
@@ -182,5 +195,7 @@
     <AlertDescription>{describeError(error)}</AlertDescription>
   </Alert>
 {/await}
+
+<ChallengeDialog bind:open={createOpen} spaceId={id} onsaved={() => (reloadToken += 1)} />
 
 <DeleteSpaceDialog bind:open={deleteOpen} space={selected} ondeleted={() => goto(ROUTES.dashboard)} />

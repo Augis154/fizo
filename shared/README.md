@@ -117,6 +117,14 @@ reorder old leaderboards, and a participant who corrects their age keeps the sco
 already given. Editing a result (`PATCH /challenge-results/:id`) re-scores it, so `totalScore` can
 never drift from `rawMetrics`.
 
+A participant can edit their own result only while the challenge is open; the organizer can at any
+time. Neither can edit a result scored before the template's `config` last changed
+(`configChangedAt`; renaming the template does not count): that is refused with `409`.
+A participant can delete their own result until the challenge finishes; the organizer can at any time.
+
+For the same reason a challenge's template can only be changed while it has no results: the API
+answers `409` afterwards.
+
 ## Adding a template type
 
 Nothing is hardcoded per sport — `templates.type` is just a label. A new standardised test is a new

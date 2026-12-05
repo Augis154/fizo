@@ -6,6 +6,7 @@ import {
   parseRawMetricsFor,
   rankByScore,
   safeParseTemplateConfig,
+  scoredBeforeTemplateChange,
   scoreResult,
   type RawMetrics,
   type ScoreBreakdown,
@@ -100,6 +101,17 @@ export const assertChallengeOpen = (challenge: Challenge) => {
   const status = challengeStatus(challenge);
   if (status !== "active") {
     throw new ApiError(409, status === "upcoming" ? "challenge_not_started" : "challenge_finished");
+  }
+};
+
+/** Rejects an edit to a result scored before its template's config changed, whoever is editing. */
+export const assertTemplateUnchanged = async (challenge: Challenge, result: { updatedAt: Date }) => {
+  const [template] = await db
+    .select({ configChangedAt: templates.configChangedAt })
+    .from(templates)
+    .where(eq(templates.id, challenge.templateId));
+  if (template && scoredBeforeTemplateChange(result, template)) {
+    throw new ApiError(409, "result_template_changed");
   }
 };
 

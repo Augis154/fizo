@@ -16,3 +16,12 @@ export const challengeStatus = (
   if (now >= new Date(challenge.endDate)) return "finished";
   return "active";
 };
+
+/**
+ * Whether a result was scored before its template's exercises or rules last changed. Such a result
+ * keeps its scores and can no longer be edited, since editing would re-score it under other rules.
+ */
+export const scoredBeforeTemplateChange = (
+  result: { updatedAt: Date | string },
+  template: { configChangedAt: Date | string | null }
+) => template.configChangedAt !== null && new Date(result.updatedAt) < new Date(template.configChangedAt);

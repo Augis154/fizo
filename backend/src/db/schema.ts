@@ -26,6 +26,8 @@ export const templates = table("template", {
   type: varchar({ length: 50 }).notNull(),
   isPublic: boolean().default(true).notNull(),
   config: jsonb().$type<TemplateConfig>().notNull(),
+  // When the exercises or scoring rules last changed; results scored before then are frozen.
+  configChangedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp().defaultNow().notNull(),
 });
 
