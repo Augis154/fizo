@@ -55,7 +55,7 @@
 </script>
 
 <Card size="sm">
-    <CardContent class="space-y-3">
+  <CardContent class="space-y-3">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
         <Label for="exercise-{exercise.key}" class="text-base">
@@ -78,7 +78,7 @@
 
     {#if exercise.input === "time"}
       <div class="flex items-end gap-2">
-        <div class="flex-1 space-y-1">
+        <div class="flex-1 space-y-1.5">
           <Label for="exercise-{exercise.key}" class="text-muted-foreground text-xs">Minutes</Label>
           <Input
             id="exercise-{exercise.key}"
@@ -93,7 +93,7 @@
           />
         </div>
         <span class="pb-2 text-lg leading-none">:</span>
-        <div class="flex-1 space-y-1">
+        <div class="flex-1 space-y-1.5">
           <Label for="exercise-{exercise.key}-seconds" class="text-muted-foreground text-xs">Seconds</Label>
           <Input
             id="exercise-{exercise.key}-seconds"

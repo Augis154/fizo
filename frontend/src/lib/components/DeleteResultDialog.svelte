@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
@@ -39,13 +40,14 @@
       <Dialog.Title>Delete this result?</Dialog.Title>
       <Dialog.Description>
         {#if result}
-          Submitted by {result.participantName} on {new Date(result.createdAt).toLocaleString()}. It cannot be undone.
+          Submitted by {result.participantName} on {new Date(result.createdAt).toLocaleString()}. Its measurements and score are removed from the leaderboard. It cannot be undone.
         {/if}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
       <Button variant="destructive" disabled={deleting} onclick={remove}>
+        <Trash2Icon />
         {deleting ? "Deleting…" : "Delete result"}
       </Button>
     </Dialog.Footer>

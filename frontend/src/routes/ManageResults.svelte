@@ -1,17 +1,17 @@
 <script lang="ts">
-  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { parseTemplateConfig, type ParticipantGender, type RawMetrics } from "shared";
 
   import { api, unwrap } from "$lib/api";
+  import BackLink from "$lib/components/BackLink.svelte";
   import DeleteResultDialog from "$lib/components/DeleteResultDialog.svelte";
   import EditResultDialog from "$lib/components/EditResultDialog.svelte";
-  import Link from "$lib/components/Link.svelte";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
-  import { Button, buttonVariants } from "$lib/components/ui/button";
-  import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Badge } from "$lib/components/ui/badge";
+  import { Button } from "$lib/components/ui/button";
+  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { ROUTES } from "$lib/routes";
 
@@ -60,10 +60,7 @@
   };
 </script>
 
-<Link to={ROUTES.manageSpace} params={{ id }} class={buttonVariants({ variant: "ghost", size: "sm" })}>
-  <ArrowLeftIcon />
-  Back to space
-</Link>
+<BackLink to={ROUTES.manageSpace} params={{ id }}>All challenges</BackLink>
 
 {#await header}
   <Skeleton class="h-10 w-64" />
@@ -77,54 +74,70 @@
   <!-- Outside the results `{#await}`, so reloading does not tear it down while it is closing. -->
   <EditResultDialog bind:open={editOpen} result={editing} {config} onsaved={() => (reloadToken += 1)} />
 
-  {#await results}
-    <Skeleton class="h-64 w-full" />
-  {:then { items, total }}
-    {#each items as result (result.id)}
-      <Card>
-        <CardHeader>
-          <CardTitle class="text-base">{result.participantName}</CardTitle>
-          <CardDescription>{new Date(result.createdAt).toLocaleString()}</CardDescription>
-          <CardAction class="flex gap-2">
-            <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
-              <PencilIcon />
-              Edit
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onclick={() => ((selected = result), (shown = items.length), (deleteOpen = true))}
-            >
-              <Trash2Icon />
-              Delete
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <ScoreBreakdown breakdown={result.scores} {config} />
-        </CardContent>
-      </Card>
-    {:else}
-      <p class="text-muted-foreground text-sm">Nobody has submitted a result yet.</p>
-    {/each}
+  <section class="space-y-3">
+    <h2 class="text-lg font-medium">
+      Results
+      {#await results then { total }}
+        {#if total > 0}
+          <Badge variant="secondary">{total}</Badge>
+        {/if}
+      {:catch}
+        <!-- The failure is reported below. -->
+      {/await}
+    </h2>
 
-    {#if total > PAGE_SIZE}
-      <div class="flex items-center justify-between gap-2">
-        <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
-        <span class="text-muted-foreground text-sm tabular-nums">
-          {offset + 1}–{offset + items.length} of {total}
-        </span>
-        <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
-          Next
-        </Button>
-      </div>
-    {/if}
-  {:catch error}
-    <Alert variant="destructive">
-      <AlertTitle>Could not load the results</AlertTitle>
-      <AlertDescription>{error.message}</AlertDescription>
-    </Alert>
-  {/await}
+    {#await results}
+      <Skeleton class="h-64 w-full" />
+    {:then { items, total }}
+      {#each items as result (result.id)}
+        <Card>
+          <!-- Wraps, so on a narrow phone the buttons drop below the name instead of being cut off. -->
+          <CardHeader class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <CardTitle class="text-base">{result.participantName}</CardTitle>
+              <CardDescription>{new Date(result.createdAt).toLocaleString()}</CardDescription>
+            </div>
+            <div class="flex gap-2">
+              <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
+                <PencilIcon />
+                Edit
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onclick={() => ((selected = result), (shown = items.length), (deleteOpen = true))}
+              >
+                <Trash2Icon />
+                Delete
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ScoreBreakdown breakdown={result.scores} {config} />
+          </CardContent>
+        </Card>
+      {:else}
+        <p class="text-muted-foreground text-sm">Nobody has submitted a result yet.</p>
+      {/each}
+
+      {#if total > PAGE_SIZE}
+        <div class="flex items-center justify-between gap-2">
+          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
+          <span class="text-muted-foreground text-sm tabular-nums">
+            {offset + 1}–{offset + items.length} of {total}
+          </span>
+          <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
+            Next
+          </Button>
+        </div>
+      {/if}
+    {:catch error}
+      <Alert variant="destructive">
+        <AlertTitle>Could not load the results</AlertTitle>
+        <AlertDescription>{error.message}</AlertDescription>
+      </Alert>
+    {/await}
+  </section>
 {:catch error}
   <Alert variant="destructive">
     <AlertTitle>Could not load this challenge</AlertTitle>

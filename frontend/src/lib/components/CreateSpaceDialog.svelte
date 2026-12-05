@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
@@ -45,7 +46,7 @@
       <Dialog.Description>A join link for participants is generated for you.</Dialog.Description>
     </Dialog.Header>
 
-    <form class="space-y-6" onsubmit={submit}>
+    <form class="space-y-4" onsubmit={submit}>
       <div class="space-y-1.5">
         <Label for="space-title">Title</Label>
         <Input id="space-title" class="h-11 text-base" bind:value={title} required maxlength={255} autocomplete="off" />
@@ -53,7 +54,8 @@
       <Dialog.Footer>
         <Button type="button" variant="outline" onclick={() => (open = false)}>Cancel</Button>
         <Button type="submit" disabled={saving || title.trim() === ""}>
-          {saving ? "Creating…" : "Create"}
+          <PlusIcon />
+        {saving ? "Creating…" : "Create"}
         </Button>
       </Dialog.Footer>
     </form>

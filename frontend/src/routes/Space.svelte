@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, unwrap } from "$lib/api";
+  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
   import Link from "$lib/components/Link.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
@@ -23,21 +24,10 @@
 
   const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
-  /** `status` is organiser-set, so trust it but fall back to the dates when it is missing. */
-  const groupOf = (challenge: { status: string; startDate: string; endDate: string }) => {
-    if (challenge.status === "active" || challenge.status === "upcoming" || challenge.status === "finished") {
-      return challenge.status;
-    }
-    const now = Date.now();
-    if (new Date(challenge.startDate).getTime() > now) return "upcoming";
-    if (new Date(challenge.endDate).getTime() < now) return "finished";
-    return "active";
-  };
-
   const GROUPS = [
-    { key: "active", title: "Open now", description: "You can submit results for these." },
-    { key: "upcoming", title: "Upcoming", description: "Not open for results yet." },
-    { key: "finished", title: "Finished", description: "Closed, but the leaderboards remain." },
+    { key: "active", title: STATUS_LABELS.active, description: "You can submit results for these." },
+    { key: "upcoming", title: STATUS_LABELS.upcoming, description: "Not open for results yet." },
+    { key: "finished", title: STATUS_LABELS.finished, description: "Closed, but the leaderboards remain." },
   ] as const;
 </script>
 
@@ -56,18 +46,18 @@
   </div>
 
   {#if challenges.length === 0}
-    <Alert>
-      <AlertTitle>No challenges yet</AlertTitle>
-      <AlertDescription>The organiser has not added any challenges to this space.</AlertDescription>
-    </Alert>
+    <p class="text-muted-foreground text-sm">The organiser has not added any challenges to this space.</p>
   {/if}
 
   {#each GROUPS as group (group.key)}
-    {@const inGroup = challenges.filter((challenge) => groupOf(challenge) === group.key)}
+    {@const inGroup = challenges.filter((challenge) => challengeStatus(challenge) === group.key)}
     {#if inGroup.length > 0}
       <section class="space-y-3">
         <div>
-          <h2 class="text-lg font-medium">{group.title}</h2>
+          <h2 class="text-lg font-medium">
+            {group.title}
+            <Badge variant="secondary">{inGroup.length}</Badge>
+          </h2>
           <p class="text-muted-foreground text-sm">{group.description}</p>
         </div>
 
@@ -85,20 +75,20 @@
               </CardDescription>
             </CardHeader>
 
-            <CardContent class="flex flex-wrap gap-2">
-              {#if group.key === "active"}
-                <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants()}>Enter result</Link>
-              {:else if group.key === "finished"}
-                <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ variant: "outline" })}>
-                  View my results
-                </Link>
-              {/if}
-              {#if group.key !== "upcoming"}
-                <Link to={ROUTES.leaderboard} params={{ id: challenge.id }} class={buttonVariants({ variant: "ghost" })}>
+            {#if group.key !== "upcoming"}
+              <CardContent class="flex flex-wrap gap-2">
+                {#if group.key === "active"}
+                  <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ size: "sm" })}>Enter result</Link>
+                {:else if group.key === "finished"}
+                  <Link to={ROUTES.challenge} params={{ id: challenge.id }} class={buttonVariants({ variant: "outline", size: "sm" })}>
+                    View my results
+                  </Link>
+                {/if}
+                <Link to={ROUTES.leaderboard} params={{ id: challenge.id }} class={buttonVariants({ variant: "ghost", size: "sm" })}>
                   Leaderboard
                 </Link>
-              {/if}
-            </CardContent>
+              </CardContent>
+            {/if}
           </Card>
         {/each}
       </section>

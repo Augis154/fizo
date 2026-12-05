@@ -247,7 +247,7 @@ const routes = new Hono()
 
       const [template] = await db.select().from(templates).where(eq(templates.id, challenge.templateId));
       if (!template) {
-        return c.body(null, 404);
+        throw new HTTPException(404, { message: "Template not found" });
       }
       return c.json(template, 200);
     }

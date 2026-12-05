@@ -1,15 +1,16 @@
 <script lang="ts">
-  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
+  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
+  import BackLink from "$lib/components/BackLink.svelte";
   import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
   import Link from "$lib/components/Link.svelte";
   import SpaceTitle from "$lib/components/SpaceTitle.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
-  import { Button, buttonVariants } from "$lib/components/ui/button";
+  import { Button } from "$lib/components/ui/button";
   import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/ui/table";
@@ -45,10 +46,7 @@
   const joinLink = (shortId: string) => `${window.location.origin}${href(ROUTES.join, { shortId })}`;
 </script>
 
-<Link to={ROUTES.dashboard} class={buttonVariants({ variant: "ghost", size: "sm" })}>
-  <ArrowLeftIcon />
-  All spaces
-</Link>
+<BackLink to={ROUTES.dashboard}>All spaces</BackLink>
 
 {#await space}
   <Skeleton class="h-10 w-64" />
@@ -82,7 +80,16 @@
   </Card>
 
   <section class="space-y-3">
-    <h2 class="text-lg font-medium">Challenges</h2>
+    <h2 class="text-lg font-medium">
+      Challenges
+      {#await challenges then items}
+        {#if items.length > 0}
+          <Badge variant="secondary">{items.length}</Badge>
+        {/if}
+      {:catch}
+        <!-- The failure is reported below. -->
+      {/await}
+    </h2>
 
     {#await challenges}
       <Skeleton class="h-24 w-full" />
@@ -93,7 +100,7 @@
             <CardHeader>
               <CardTitle class="flex flex-wrap items-center gap-2">
                 {challenge.title}
-                <Badge variant="secondary" class="capitalize">{challenge.status}</Badge>
+                <Badge variant="secondary">{STATUS_LABELS[challengeStatus(challenge)]}</Badge>
               </CardTitle>
               <CardDescription>
                 {new Date(challenge.startDate).toLocaleDateString()} – {new Date(challenge.endDate).toLocaleDateString()}
@@ -116,14 +123,20 @@
   </section>
 
   <section class="space-y-3">
+    <h2 class="text-lg font-medium">
+      Participants
+      {#await participants then items}
+        {#if items.length > 0}
+          <Badge variant="secondary">{items.length}</Badge>
+        {/if}
+      {:catch}
+        <!-- The failure is reported below. -->
+      {/await}
+    </h2>
+
     {#await participants}
       <Skeleton class="h-40 w-full" />
     {:then items}
-      <h2 class="text-lg font-medium">
-        Participants
-        <Badge variant="secondary">{items.length}</Badge>
-      </h2>
-
       {#if items.length === 0}
         <p class="text-muted-foreground text-sm">Nobody has joined yet.</p>
       {:else}

@@ -34,14 +34,14 @@
         <p class="text-sm">
           You are logged in as <span class="font-medium">{user.name}</span>.
         </p>
-        <Link to={ROUTES.dashboard} class={buttonVariants()}>Go to the dashboard</Link>
+        <Link to={ROUTES.dashboard} class={buttonVariants({ size: "sm" })}>Go to the dashboard</Link>
       </div>
     {:else if participant}
       <div class="space-y-3">
         <p class="text-sm">
           You are taking part as <span class="font-medium">{participant.name}</span>.
         </p>
-        <Link to={ROUTES.space} class={buttonVariants()}>Go to challenges</Link>
+        <Link to={ROUTES.space} class={buttonVariants({ size: "sm" })}>Go to challenges</Link>
       </div>
     {:else}
       <p class="text-muted-foreground text-sm">

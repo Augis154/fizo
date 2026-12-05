@@ -69,7 +69,7 @@
     </CardHeader>
 
     <CardContent>
-      <form class="space-y-5" onsubmit={join}>
+      <form class="space-y-4" onsubmit={join}>
         <div class="space-y-1.5">
           <Label for="join-name">Name</Label>
           <Input id="join-name" class="h-11 text-base" bind:value={name} required maxlength={255} autocomplete="name" />
@@ -114,11 +114,15 @@
       </form>
     </CardContent>
   </Card>
-{:catch}
+{:catch error}
   <Alert variant="destructive">
-    <AlertTitle>Space not found</AlertTitle>
-    <AlertDescription>
-      This join link does not point at a space. Check it with the organiser.
-    </AlertDescription>
+    <!-- A wrong link is the likely failure, and worth saying plainly. -->
+    {#if error.message === "Space not found"}
+      <AlertTitle>Space not found</AlertTitle>
+      <AlertDescription>This join link does not point at a space. Check it with the organiser.</AlertDescription>
+    {:else}
+      <AlertTitle>Could not load this space</AlertTitle>
+      <AlertDescription>{error.message}</AlertDescription>
+    {/if}
   </Alert>
 {/await}

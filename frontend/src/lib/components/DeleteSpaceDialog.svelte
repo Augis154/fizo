@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
@@ -36,7 +37,8 @@
 <Dialog.Root bind:open>
   <Dialog.Content>
     <Dialog.Header>
-      <Dialog.Title>Delete “{space?.title}”?</Dialog.Title>
+      <!-- Padded clear of the close button, and a long name may break. -->
+      <Dialog.Title class="pr-8 wrap-anywhere">Delete “{space?.title}”?</Dialog.Title>
       <Dialog.Description>
         This also deletes its challenges, participants and all their results. It cannot be undone.
       </Dialog.Description>
@@ -44,6 +46,7 @@
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
       <Button variant="destructive" disabled={deleting} onclick={remove}>
+        <Trash2Icon />
         {deleting ? "Deleting…" : "Delete space"}
       </Button>
     </Dialog.Footer>

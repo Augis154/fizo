@@ -33,17 +33,15 @@
 </script>
 
 {#await account}
-  <Skeleton class="h-24 w-full" />
+  <Skeleton class="h-14 w-64" />
 {:then user}
-  <Card>
-    <CardHeader>
-      <CardTitle class="flex flex-wrap items-center gap-2">
-        {user.name}
-        <Badge variant="secondary" class="capitalize">{user.role}</Badge>
-      </CardTitle>
-      <CardDescription>{user.email}</CardDescription>
-    </CardHeader>
-  </Card>
+  <div class="space-y-1">
+    <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+      {user.name}
+      <Badge variant="secondary">{user.role === "admin" ? "Admin" : "Organiser"}</Badge>
+    </h1>
+    <p class="text-muted-foreground text-sm break-all">{user.email}</p>
+  </div>
 {:catch error}
   <Alert variant="destructive">
     <AlertTitle>Could not load your account</AlertTitle>
@@ -53,7 +51,16 @@
 
 <section class="space-y-3">
   <div class="flex items-center justify-between gap-2">
-    <h2 class="text-lg font-medium">Your spaces</h2>
+    <h2 class="text-lg font-medium">
+      Your spaces
+      {#await spaces then items}
+        {#if items.length > 0}
+          <Badge variant="secondary">{items.length}</Badge>
+        {/if}
+      {:catch}
+        <!-- The failure is reported below. -->
+      {/await}
+    </h2>
     <Button size="sm" onclick={() => (createOpen = true)}>
       <PlusIcon />
       New space

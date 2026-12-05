@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
+  import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import { ParticipantGender, formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
   import { toast } from "svelte-sonner";
 
@@ -155,13 +157,11 @@
   <Skeleton class="h-64 w-full" />
 {:then { groups, totalResults }}
   {#if totalResults === 0}
-    <Alert>
-      <AlertTitle>Nothing submitted yet</AlertTitle>
-      <AlertDescription>
-        Pick an open challenge to record your first result.
-        <Link to={ROUTES.space} class={buttonVariants({ variant: "link", class: "h-auto p-0" })}>Browse challenges</Link>
-      </AlertDescription>
-    </Alert>
+    <p class="text-muted-foreground text-sm">
+      Nothing submitted yet, so
+      <Link to={ROUTES.space} class="underline underline-offset-4">pick an open challenge</Link>
+      to record your first result.
+    </p>
   {/if}
 
   {#each groups as group (group.challenge.id)}
@@ -170,12 +170,19 @@
     {@const delta = group.attempts.length > 1 ? latest.scores.total - first.scores.total : null}
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-medium">{group.challenge.title}</h2>
+        <h2 class="text-lg font-medium">
+          {group.challenge.title}
+          <Badge variant="secondary">{group.attempts.length}</Badge>
+        </h2>
         <div class="flex items-center gap-2">
           {#if delta !== null && delta !== 0}
             {@const improved = latest.scores.lowerIsBetter ? delta < 0 : delta > 0}
             <Badge variant={improved ? "default" : "destructive"}>
-              {improved ? "↑" : "↓"}
+              {#if improved}
+                <ArrowUpIcon />
+              {:else}
+                <ArrowDownIcon />
+              {/if}
               {latest.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : Math.abs(delta)} since your first
             </Badge>
           {/if}

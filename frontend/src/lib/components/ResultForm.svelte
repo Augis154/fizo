@@ -59,7 +59,7 @@
   };
 </script>
 
-<form class="space-y-6" onsubmit={submit}>
+<form class="space-y-4" onsubmit={submit}>
   {#if missing.length > 0}
     <Alert variant="destructive">
       <AlertTitle>Your {missing.join(" and ")} {missing.length > 1 ? "are" : "is"} missing</AlertTitle>
@@ -90,7 +90,7 @@
   <Card class="sticky bottom-2 gap-0 py-0 shadow-lg sm:bottom-4">
     <CardContent class="space-y-2 py-3">
       <ScoreBreakdown {breakdown} {config} compact showVerdict={started} />
-      <Button type="submit" size="lg" class="h-11 w-full" disabled={submitting || incomplete.length > 0}>
+      <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={submitting || incomplete.length > 0}>
         {#if submitting}
           Saving…
         {:else if incomplete.length > 0}
@@ -101,7 +101,7 @@
         {/if}
       </Button>
       {#if incomplete.length > 0}
-        <p class="text-muted-foreground line-clamp-2 hidden text-center text-xs sm:block">
+        <p class="text-muted-foreground line-clamp-2 hidden text-xs sm:block">
           Still needed: {incomplete.map((exercise) => exercise.name).join(", ")}
         </p>
       {/if}

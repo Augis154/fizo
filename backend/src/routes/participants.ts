@@ -60,7 +60,7 @@ const routes = new Hono()
     async (c) => {
       const [participant] = await db.select().from(participants).where(eq(participants.id, c.var.participant.id));
       if (!participant) {
-        return c.body(null, 404);
+        throw new HTTPException(404, { message: "Participant not found" });
       }
       return c.json(participant, 200);
     }
@@ -97,7 +97,7 @@ const routes = new Hono()
 
       const [existing] = await db.select().from(participants).where(eq(participants.id, id));
       if (!existing) {
-        return c.body(null, 404);
+        throw new HTTPException(404, { message: "Participant not found" });
       }
       if (Object.keys(updatedData).length === 0) {
         return c.json(existing, 200);

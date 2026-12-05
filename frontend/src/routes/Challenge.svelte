@@ -2,6 +2,8 @@
   import { formatTime, parseTemplateConfig } from "shared";
 
   import { api, unwrap } from "$lib/api";
+  import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
+  import BackLink from "$lib/components/BackLink.svelte";
   import ResultForm from "$lib/components/ResultForm.svelte";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
@@ -40,10 +42,10 @@
     })();
   });
 
-  const open = (challenge: { status: string }) => challenge.status === "active";
-
   const formatDate = (value: string) => new Date(value).toLocaleString();
 </script>
+
+<BackLink to={ROUTES.space}>All challenges</BackLink>
 
 {#await data}
   <Skeleton class="h-10 w-64" />
@@ -60,14 +62,14 @@
 
   <div class="flex flex-wrap gap-2">
     <Link to={ROUTES.leaderboard} params={{ id }} class={buttonVariants({ variant: "outline" })}>Leaderboard</Link>
-    <Link to={ROUTES.space} class={buttonVariants({ variant: "ghost" })}>All challenges</Link>
   </div>
 
-  {#if open(challenge)}
+  {@const status = challengeStatus(challenge)}
+  {#if status === "active"}
     <ResultForm challengeId={id} {config} {participant} onsubmitted={() => (reloadToken += 1)} />
   {:else}
     <Alert>
-      <AlertTitle>This challenge is {challenge.status}</AlertTitle>
+      <AlertTitle>This challenge is {STATUS_LABELS[status].toLowerCase()}</AlertTitle>
       <AlertDescription>Results can only be submitted while a challenge is open.</AlertDescription>
     </Alert>
   {/if}
@@ -82,7 +84,7 @@
 
     {#if attempts.length === 0}
       <p class="text-muted-foreground text-sm">
-        Nothing submitted yet. You may submit as many attempts as you like.
+        Nothing submitted yet, and you may submit as many attempts as you like.
       </p>
     {:else}
       {#each attempts as attempt, index (attempt.id)}

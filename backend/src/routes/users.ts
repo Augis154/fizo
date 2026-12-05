@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -41,7 +42,7 @@ const routes = new Hono()
     async (c) => {
       const [user] = await db.select().from(users).where(eq(users.id, c.var.organizer.userId));
       if (!user) {
-        return c.body(null, 404);
+        throw new HTTPException(404, { message: "User not found" });
       }
       return c.json(toUserResponse(user), 200);
     }
@@ -172,7 +173,7 @@ const routes = new Hono()
         .from(users)
         .where(eq(users.id, c.req.valid("param").id));
       if (!user) {
-        return c.body(null, 404);
+        throw new HTTPException(404, { message: "User not found" });
       }
       return c.json(toUserResponse(user), 200);
     }
