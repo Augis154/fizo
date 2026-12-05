@@ -4,6 +4,7 @@
   import { formatMeasurement, formatTime, parseTemplateConfig, ParticipantGender } from "shared";
 
   import { api, unwrap } from "$lib/api";
+  import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
   import BackLink from "$lib/components/BackLink.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
@@ -29,7 +30,7 @@
 
   const participant = session.participant!;
   const PAGE_SIZE = 20;
-  const genderLabels = { all: "Everyone", male: "Male", female: "Female" };
+  const genderLabels = { all: "Everyone", ...GENDER_LABELS };
 
   type SortKey = "rank" | "name" | "exercise";
 

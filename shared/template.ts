@@ -27,7 +27,8 @@ export const scoringRowSchema = v.object({
  * are inclusive.
  */
 export const scoringBracketSchema = v.object({
-  gender: v.optional(v.enum(ParticipantGender)),
+  // Norms exist for these two only; `shared/scoring.ts` decides which applies to anyone else.
+  gender: v.optional(v.picklist([ParticipantGender.Male, ParticipantGender.Female])),
   minAge: v.optional(v.pipe(v.number(), v.minValue(0))),
   maxAge: v.optional(v.pipe(v.number(), v.minValue(0))),
   rows: v.pipe(v.array(scoringRowSchema), v.minLength(1)),

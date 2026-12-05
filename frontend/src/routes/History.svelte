@@ -1,11 +1,12 @@
 <script lang="ts">
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
-  import { ParticipantGender, formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
+  import { formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import GenderSelect from "$lib/components/GenderSelect.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
@@ -22,7 +23,7 @@
 
   let name = $state(stored.name);
   let age = $state<number | null>(stored.age);
-  let gender = $state<ParticipantGender | null>(stored.gender);
+  let gender = $state(stored.gender);
   let saving = $state(false);
 
   let reloadToken = $state(0);
@@ -130,19 +131,8 @@
           <Input id="me-age" type="number" min="1" max="120" inputmode="numeric" class="h-11 text-base" bind:value={age} />
         </div>
         <div class="space-y-1.5">
-          <Label>Gender</Label>
-          <div class="flex gap-2">
-            {#each [ParticipantGender.Male, ParticipantGender.Female] as option (option)}
-              <Button
-                type="button"
-                class="h-11 flex-1 capitalize"
-                variant={gender === option ? "default" : "outline"}
-                onclick={() => (gender = gender === option ? null : option)}
-              >
-                {option}
-              </Button>
-            {/each}
-          </div>
+          <Label for="me-gender">Gender</Label>
+          <GenderSelect id="me-gender" bind:value={gender} />
         </div>
       </div>
 

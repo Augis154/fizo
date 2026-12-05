@@ -3,6 +3,7 @@
   import { toast } from "svelte-sonner";
 
   import { api, signIn, unwrap } from "$lib/api";
+  import GenderSelect from "$lib/components/GenderSelect.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
@@ -86,19 +87,8 @@
           </div>
 
           <div class="space-y-1.5">
-            <Label>Gender</Label>
-            <div class="flex gap-2">
-              {#each [ParticipantGender.Male, ParticipantGender.Female] as option (option)}
-                <Button
-                  type="button"
-                  class="h-11 flex-1 capitalize"
-                  variant={gender === option ? "default" : "outline"}
-                  onclick={() => (gender = gender === option ? null : option)}
-                >
-                  {option}
-                </Button>
-              {/each}
-            </div>
+            <Label for="join-gender">Gender</Label>
+            <GenderSelect id="join-gender" bind:value={gender} />
           </div>
         </div>
 

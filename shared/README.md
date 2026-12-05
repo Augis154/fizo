@@ -42,7 +42,8 @@ Each exercise:
 
 **`table`** — a threshold lookup, how the real FIZO202 and army tables work. Points come from rows,
 not a formula. Brackets narrow by gender and age range; **the first bracket that matches the
-participant wins**, so list specific brackets before general ones. An absent `gender`, `minAge` or
+participant wins**, so list specific brackets before general ones. Brackets are `male` or `female`; a
+participant whose gender is `other` is matched against the `male` ones. An absent `gender`, `minAge` or
 `maxAge` means "no constraint", and both age bounds are inclusive.
 
 ```ts

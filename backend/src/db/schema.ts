@@ -6,7 +6,7 @@ import type { RawMetrics, ScoreBreakdown, TemplateConfig } from "shared";
 
 const table = snakeCase.table;
 
-export const gender = pgEnum("gender", ["male", "female"]);
+export const gender = pgEnum("gender", ["male", "female", "other"]);
 
 export const userRole = pgEnum("user_role", ["organizer", "admin"]);
 

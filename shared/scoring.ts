@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import type { ParticipantGender } from "./enums";
+import { ParticipantGender } from "./enums";
 import { aggregateKindSchema } from "./template";
 import type { Aggregate, Exercise, RawMetrics, ScoringBracket, TemplateConfig } from "./template";
 
@@ -50,7 +50,9 @@ export type ExerciseScore = v.InferOutput<typeof exerciseScoreSchema>;
 export type ScoreBreakdown = v.InferOutput<typeof scoreBreakdownSchema>;
 
 const matchesBracket = (bracket: ScoringBracket, { age, gender }: Scorable) => {
-  if (bracket.gender !== undefined && bracket.gender !== gender) return false;
+  // Participants who choose "other" are scored against the male norms.
+  const scoredAs = gender === ParticipantGender.Other ? ParticipantGender.Male : gender;
+  if (bracket.gender !== undefined && bracket.gender !== scoredAs) return false;
   if (bracket.minAge !== undefined || bracket.maxAge !== undefined) {
     if (age === null || age === undefined) return false;
     if (bracket.minAge !== undefined && age < bracket.minAge) return false;

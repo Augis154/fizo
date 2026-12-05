@@ -6,6 +6,7 @@
   import { challengeStatus, STATUS_LABELS } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
+  import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
   import Link from "$lib/components/Link.svelte";
   import SpaceTitle from "$lib/components/SpaceTitle.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
@@ -156,7 +157,7 @@
                   <TableRow>
                     <TableCell class="font-medium whitespace-normal">{participant.name}</TableCell>
                     <TableCell class="text-right tabular-nums">{participant.age ?? "—"}</TableCell>
-                    <TableCell class="capitalize">{participant.gender ?? "—"}</TableCell>
+                    <TableCell>{participant.gender ? GENDER_LABELS[participant.gender] : "—"}</TableCell>
                     <TableCell class="max-sm:hidden">{new Date(participant.createdAt).toLocaleDateString()}</TableCell>
                   </TableRow>
                 {/each}
