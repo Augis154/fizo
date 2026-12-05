@@ -1,7 +1,15 @@
 import { HTTPException } from "hono/http-exception";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 
-import { parseRawMetricsFor, safeParseTemplateConfig, scoreResult, type RawMetrics, type TemplateConfig } from "shared";
+import {
+  parseRawMetricsFor,
+  rankByScore,
+  safeParseTemplateConfig,
+  scoreResult,
+  type RawMetrics,
+  type ScoreBreakdown,
+  type TemplateConfig,
+} from "shared";
 
 import db, { challenges, participants, templates } from "./db";
 
@@ -57,4 +65,27 @@ export const scoreSubmission = async (challenge: Challenge, participantId: strin
   const scores = scoreResult(config, metrics, participant);
 
   return { rawMetrics: metrics, scores, totalScore: scores.total.toFixed(2) };
+};
+
+type Rankable = { participantId: string; totalScore: string; scores: ScoreBreakdown };
+
+/**
+ * Ranks leaderboard rows, best first, optionally keeping only each participant's best attempt.
+ * Rows should arrive oldest first, so that the earlier of two equal results ranks higher.
+ */
+export const rankResults = <T extends Rankable>(config: TemplateConfig, rows: T[], bestOnly: boolean) => {
+  const lowerIsBetter = config.aggregate.kind === "rawTimeSum";
+  // Under rawTimeSum a total of 0 means nothing was performed, so it must rank last.
+  const value = (row: T) => {
+    const total = Number(row.totalScore);
+    return lowerIsBetter && total <= 0 ? Number.MAX_VALUE : total;
+  };
+
+  const sorted = rankByScore(rows, value, lowerIsBetter);
+  const seen = new Set<string>();
+  const kept = bestOnly
+    ? sorted.filter((row) => !seen.has(row.participantId) && Boolean(seen.add(row.participantId)))
+    : sorted;
+
+  return kept.map((row, index) => ({ ...row, rank: index + 1 }));
 };

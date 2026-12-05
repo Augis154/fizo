@@ -147,6 +147,14 @@ export const challengeResponseSchema = v.object({
   createdAt: v.string(),
 });
 
+// Hypermedia
+export const linkSchema = v.object({ href: v.string() });
+
+export const challengeWithLinksSchema = v.object({
+  ...challengeResponseSchema.entries,
+  _links: v.object({ self: linkSchema, space: linkSchema, template: linkSchema, results: linkSchema }),
+});
+
 // Challenge Results
 export const createChallengeResultSchema = v.object({
   rawMetrics: rawMetricsSchema,
@@ -173,4 +181,49 @@ export const leaderboardEntrySchema = v.object({
   participantName: v.string(),
   participantAge: v.nullable(v.number()),
   participantGender: v.nullable(v.enum(ParticipantGender)),
+});
+
+// Paging and filtering of the leaderboard (query strings arrive as text, hence the conversions).
+const intParam = (min: number, max: number) =>
+  v.pipe(v.string(), v.regex(/^\d+$/, "Must be a non-negative integer"), v.transform(Number), v.minValue(min), v.maxValue(max));
+
+export const MAX_PAGE_SIZE = 100;
+
+export const leaderboardQuerySchema = v.object({
+  limit: v.optional(intParam(1, MAX_PAGE_SIZE), "20"),
+  offset: v.optional(intParam(0, 1_000_000), "0"),
+  gender: v.optional(v.enum(ParticipantGender)),
+  minAge: v.optional(intParam(0, 150)),
+  maxAge: v.optional(intParam(0, 150)),
+  participantId: v.optional(uuidSchema),
+  // Keep only each participant's best attempt.
+  best: v.optional(v.picklist(["true", "false"]), "false"),
+  // `rank` is best first by the template's own rule; `exercise` sorts by the exercise named below.
+  sort: v.optional(v.picklist(["rank", "score", "name", "createdAt", "exercise"]), "rank"),
+  exercise: v.optional(v.string()),
+  order: v.optional(v.picklist(["asc", "desc"])),
+});
+
+export const rankedLeaderboardEntrySchema = v.object({
+  ...leaderboardEntrySchema.entries,
+  // Position among all entries matching the gender, age and best filters.
+  rank: v.number(),
+  _links: v.object({ self: linkSchema }),
+});
+
+export const paginatedLeaderboardSchema = v.object({
+  items: v.array(rankedLeaderboardEntrySchema),
+  total: v.number(),
+  // Number of ranked entries, ignoring the participantId filter and paging.
+  rankedTotal: v.number(),
+  limit: v.number(),
+  offset: v.number(),
+  // `prev` and `next` are left out when there is no such page.
+  _links: v.object({
+    self: linkSchema,
+    prev: v.optional(linkSchema),
+    next: v.optional(linkSchema),
+    challenge: linkSchema,
+    template: linkSchema,
+  }),
 });

@@ -1,10 +1,14 @@
 <script lang="ts">
-  import { formatMeasurement, formatTime, parseTemplateConfig, rankByScore } from "shared";
+  import { formatMeasurement, formatTime, parseTemplateConfig, ParticipantGender } from "shared";
 
   import { api, unwrap } from "$lib/api";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
+  import { Button, buttonVariants } from "$lib/components/ui/button";
   import { Card, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Input } from "$lib/components/ui/input";
+  import { Label } from "$lib/components/ui/label";
+  import { Select, SelectContent, SelectItem, SelectTrigger } from "$lib/components/ui/select";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import {
     Table,
@@ -15,94 +19,83 @@
     TableRow,
   } from "$lib/components/ui/table";
   import Link from "$lib/components/Link.svelte";
-  import { buttonVariants } from "$lib/components/ui/button";
   import { ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";
 
   let { id }: { id: string } = $props();
 
   const participant = session.participant!;
+  const PAGE_SIZE = 20;
+  const genderLabels = { all: "Everyone", male: "Male", female: "Female" };
 
-  /** `null` sorts by rank; otherwise an exercise key or `"name"`. */
-  let sortKey = $state<string | null>(null);
-  let ascending = $state(false);
+  type SortKey = "rank" | "name" | "exercise";
 
-  const data = $derived(
+  let gender = $state<"all" | ParticipantGender>("all");
+  let minAge = $state("");
+  let maxAge = $state("");
+  let sort = $state<SortKey>("rank");
+  let exerciseKey = $state<string | undefined>(undefined);
+  /** `undefined` leaves the direction to the API, which puts the best entries first. */
+  let order = $state<"asc" | "desc" | undefined>(undefined);
+  let offset = $state(0);
+
+  /** An age the API will accept, or nothing, so a half-typed value does not fail the request. */
+  const ageParam = (value: string) => (/^\d+$/.test(value) && Number(value) <= 150 ? value : undefined);
+
+  const fetchResults = (query: Parameters<(typeof api.challenges)[":id"]["results"]["$get"]>[0]["query"]) =>
+    api.challenges[":id"].results.$get({ param: { id }, query }).then(unwrap);
+
+  // Loaded once per challenge, independently of the table's filters and page.
+  const header = $derived(
     (async () => {
-      const [challenge, template, results] = await Promise.all([
+      const [challenge, template, mine] = await Promise.all([
         api.challenges[":id"].$get({ param: { id } }).then(unwrap),
         api.challenges[":id"].template.$get({ param: { id } }).then(unwrap),
-        api.challenges[":id"].results.$get({ param: { id } }).then(unwrap),
+        fetchResults({ best: "true", participantId: participant.id, limit: "1" }),
       ]);
 
       const config = parseTemplateConfig(template.config);
-      const lowerIsBetter = config.aggregate.kind === "rawTimeSum";
-
-      // Under rawTimeSum a total of 0 means nothing was performed, so it must rank last rather than
-      // beating every real time.
-      const rankValue = (entry: (typeof results)[number]) => {
-        const total = Number(entry.totalScore);
-        return lowerIsBetter && total <= 0 ? Number.POSITIVE_INFINITY : total;
-      };
-
-      // A participant may submit several attempts; the leaderboard shows each one's best.
-      const best = new Map<string, (typeof results)[number]>();
-      for (const result of results) {
-        const incumbent = best.get(result.participantId);
-        const better =
-          !incumbent ||
-          (lowerIsBetter
-            ? rankValue(result) < rankValue(incumbent)
-            : Number(result.totalScore) > Number(incumbent.totalScore));
-        if (better) best.set(result.participantId, result);
-      }
-
-      const ranked = rankByScore([...best.values()], rankValue, lowerIsBetter);
-
-      return { challenge, template, config, lowerIsBetter, ranked };
+      return { challenge, template, config, lowerIsBetter: config.aggregate.kind === "rawTimeSum", mine };
     })()
   );
 
-  /**
-   * `preferAscending` says which direction shows the best entries first for that column — ascending
-   * for names and for raw times, descending for points.
-   */
-  const toggleSort = (key: string | null, preferAscending: boolean) => {
-    if (sortKey === key) {
-      ascending = !ascending;
-      return;
+  const page = $derived(
+    fetchResults({
+      best: "true",
+      limit: String(PAGE_SIZE),
+      offset: String(offset),
+      gender: gender === "all" ? undefined : gender,
+      minAge: ageParam(minAge),
+      maxAge: ageParam(maxAge),
+      sort,
+      exercise: exerciseKey,
+      order,
+    })
+  );
+
+  /** `defaultDirection` mirrors the API's choice, so that a second click can reverse it. */
+  const toggleSort = (key: SortKey, defaultDirection: "asc" | "desc", exercise?: string) => {
+    if (sort === key && exerciseKey === exercise) {
+      order = (order ?? defaultDirection) === "asc" ? "desc" : "asc";
+    } else {
+      sort = key;
+      exerciseKey = exercise;
+      order = undefined;
     }
-    sortKey = key;
-    ascending = preferAscending;
+    offset = 0;
   };
 
-  /** A scored exercise sorts on points (more is better); an unscored one on its raw measurement. */
-  const bestFirstAscending = (exercise: { scoring: { kind: string }; higherIsBetter: boolean }) =>
-    exercise.scoring.kind === "none" && !exercise.higherIsBetter;
+  const exerciseDirection = (exercise: { scoring: { kind: string }; higherIsBetter: boolean }) =>
+    exercise.scoring.kind === "none" && !exercise.higherIsBetter ? "asc" : "desc";
 
-  const sortIndicator = (key: string | null) => (sortKey === key ? (ascending ? " ▲" : " ▼") : "");
+  const sortIndicator = (key: SortKey, defaultDirection: "asc" | "desc", exercise?: string) =>
+    sort === key && exerciseKey === exercise ? ((order ?? defaultDirection) === "asc" ? " ▲" : " ▼") : "";
 </script>
 
-{#await data}
+{#await header}
   <Skeleton class="h-10 w-64" />
   <Skeleton class="h-64 w-full" />
-{:then { challenge, template, config, lowerIsBetter, ranked }}
-  {@const rows = (() => {
-    if (sortKey === null) return ranked;
-    if (sortKey === "name") {
-      const byName = [...ranked].sort((a, b) => a.participantName.localeCompare(b.participantName));
-      return ascending ? byName : byName.reverse();
-    }
-    const valueOf = (entry: (typeof ranked)[number]) => {
-      const score = entry.scores.exercises.find((e) => e.key === sortKey);
-      // Points where the exercise is scored, the measurement itself where it is not.
-      return score ? (score.maxPoints === null ? (score.value ?? 0) : score.points) : 0;
-    };
-    const sorted = [...ranked].sort((a, b) => valueOf(a) - valueOf(b));
-    return ascending ? sorted : sorted.reverse();
-  })()}
-  {@const myRank = ranked.findIndex((entry) => entry.participantId === participant.id)}
-
+{:then { challenge, template, config, lowerIsBetter, mine }}
   <div class="space-y-1">
     <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
     <p class="text-muted-foreground text-sm">Leaderboard · {template.title}</p>
@@ -113,100 +106,165 @@
     <Link to={ROUTES.space} class={buttonVariants({ variant: "ghost" })}>All challenges</Link>
   </div>
 
-  {#if myRank >= 0}
+  {#if mine.items[0]}
     <Card>
       <CardHeader>
         <CardTitle class="text-base">Your position</CardTitle>
         <CardDescription>
-          {myRank + 1} of {ranked.length} ·
+          {mine.items[0].rank} of {mine.rankedTotal} ·
           {lowerIsBetter
-            ? formatTime(Number(ranked[myRank].totalScore))
-            : `${Number(ranked[myRank].totalScore)} points`}
+            ? formatTime(Number(mine.items[0].totalScore))
+            : `${Number(mine.items[0].totalScore)} points`}
         </CardDescription>
       </CardHeader>
     </Card>
   {/if}
 
-  {#if ranked.length === 0}
-    <Alert>
-      <AlertTitle>No results yet</AlertTitle>
-      <AlertDescription>Be the first to submit a result for this challenge.</AlertDescription>
-    </Alert>
-  {:else}
-    <Card class="py-0">
-      <div class="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-10">#</TableHead>
-            <TableHead class="bg-card sticky left-0">
-              <button type="button" class="font-medium" onclick={() => toggleSort("name", true)}>
-                Participant{sortIndicator("name")}
-              </button>
-            </TableHead>
-            {#each config.exercises as exercise (exercise.key)}
-              <!-- Exercise names may wrap so the table fits without scrolling under the pinned total. -->
-              <TableHead class="hidden text-right whitespace-normal sm:table-cell">
-                <button type="button" class="font-medium" onclick={() => toggleSort(exercise.key, bestFirstAscending(exercise))}>
-                  {exercise.name}{sortIndicator(exercise.key)}
-                </button>
-              </TableHead>
-            {/each}
-            <TableHead class="bg-card sticky right-0 border-l text-right">
-              <button type="button" class="font-medium" onclick={() => toggleSort(null, lowerIsBetter)}>
-                {lowerIsBetter ? "Time" : "Total"}{sortIndicator(null)}
-              </button>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>
-          {#each rows as entry (entry.id)}
-            {@const rank = ranked.indexOf(entry) + 1}
-            <TableRow class={entry.participantId === participant.id ? "bg-muted/50" : undefined}>
-              <TableCell class="text-muted-foreground tabular-nums">{rank}</TableCell>
-              <TableCell class="bg-card sticky left-0 font-medium">
-                {entry.participantName}
-                {#if entry.participantId === participant.id}
-                  <Badge variant="secondary">You</Badge>
-                {/if}
-              </TableCell>
-
-              {#each config.exercises as exercise (exercise.key)}
-                {@const score = entry.scores.exercises.find((e) => e.key === exercise.key)}
-                <!-- The measurement may wrap under the points so the table fits. -->
-                <TableCell class="hidden text-right tabular-nums whitespace-normal sm:table-cell">
-                  {#if !score}
-                    —
-                  {:else if score.maxPoints === null}
-                    {formatMeasurement(exercise, score.value)}
-                  {:else}
-                    {score.points}
-                    <span class="text-muted-foreground text-xs">
-                      ({formatMeasurement(exercise, score.value)})
-                    </span>
-                  {/if}
-                </TableCell>
-              {/each}
-
-              <TableCell class="bg-card sticky right-0 border-l text-right font-semibold tabular-nums">
-                {lowerIsBetter ? formatTime(Number(entry.totalScore)) : Number(entry.totalScore)}
-                {#if entry.scores.passed === false}
-                  <Badge variant="destructive">Failed</Badge>
-                {/if}
-              </TableCell>
-            </TableRow>
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="space-y-1">
+      <Label for="filter-gender">Gender</Label>
+      <Select
+        type="single"
+        bind:value={() => gender, (value) => ((gender = value as typeof gender), (offset = 0))}
+      >
+        <SelectTrigger id="filter-gender" class="w-36">{genderLabels[gender]}</SelectTrigger>
+        <SelectContent>
+          {#each Object.entries(genderLabels) as [value, label] (value)}
+            <SelectItem {value} {label} />
           {/each}
-        </TableBody>
-      </Table>
-      </div>
-    </Card>
+        </SelectContent>
+      </Select>
+    </div>
+    <div class="space-y-1">
+      <Label for="filter-min-age">Age from</Label>
+      <Input
+        id="filter-min-age"
+        class="w-24"
+        inputmode="numeric"
+        value={minAge}
+        onchange={(event) => ((minAge = event.currentTarget.value.trim()), (offset = 0))}
+      />
+    </div>
+    <div class="space-y-1">
+      <Label for="filter-max-age">Age to</Label>
+      <Input
+        id="filter-max-age"
+        class="w-24"
+        inputmode="numeric"
+        value={maxAge}
+        onchange={(event) => ((maxAge = event.currentTarget.value.trim()), (offset = 0))}
+      />
+    </div>
+  </div>
 
-    <p class="text-muted-foreground text-xs">
-      Showing each participant's best attempt. Click a column heading to sort.
-      <span class="sm:hidden">Open a challenge to see the per-exercise breakdown.</span>
-    </p>
-  {/if}
+  {#await page}
+    <Skeleton class="h-64 w-full" />
+  {:then { items, total }}
+    {#if total === 0}
+      <Alert>
+        <AlertTitle>No results</AlertTitle>
+        <AlertDescription>
+          {gender === "all" && !ageParam(minAge) && !ageParam(maxAge)
+            ? "Be the first to submit a result for this challenge."
+            : "Nobody matches these filters."}
+        </AlertDescription>
+      </Alert>
+    {:else}
+      <Card class="py-0">
+        <div class="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-10">#</TableHead>
+                <TableHead class="bg-card sticky left-0">
+                  <button type="button" class="font-medium" onclick={() => toggleSort("name", "asc")}>
+                    Participant{sortIndicator("name", "asc")}
+                  </button>
+                </TableHead>
+                {#each config.exercises as exercise (exercise.key)}
+                  <!-- Exercise names may wrap so the table fits without scrolling under the pinned total. -->
+                  <TableHead class="hidden text-right whitespace-normal sm:table-cell">
+                    <button
+                      type="button"
+                      class="font-medium"
+                      onclick={() => toggleSort("exercise", exerciseDirection(exercise), exercise.key)}
+                    >
+                      {exercise.name}{sortIndicator("exercise", exerciseDirection(exercise), exercise.key)}
+                    </button>
+                  </TableHead>
+                {/each}
+                <TableHead class="bg-card sticky right-0 border-l text-right">
+                  <button type="button" class="font-medium" onclick={() => toggleSort("rank", "asc")}>
+                    {lowerIsBetter ? "Time" : "Total"}{sortIndicator("rank", "asc")}
+                  </button>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {#each items as entry (entry.id)}
+                <TableRow class={entry.participantId === participant.id ? "bg-muted/50" : undefined}>
+                  <TableCell class="text-muted-foreground tabular-nums">{entry.rank}</TableCell>
+                  <TableCell class="bg-card sticky left-0 font-medium">
+                    {entry.participantName}
+                    {#if entry.participantId === participant.id}
+                      <Badge variant="secondary">You</Badge>
+                    {/if}
+                  </TableCell>
+
+                  {#each config.exercises as exercise (exercise.key)}
+                    {@const score = entry.scores.exercises.find((e) => e.key === exercise.key)}
+                    <!-- The measurement may wrap under the points so the table fits. -->
+                    <TableCell class="hidden text-right tabular-nums whitespace-normal sm:table-cell">
+                      {#if !score}
+                        —
+                      {:else if score.maxPoints === null}
+                        {formatMeasurement(exercise, score.value)}
+                      {:else}
+                        {score.points}
+                        <span class="text-muted-foreground text-xs">
+                          ({formatMeasurement(exercise, score.value)})
+                        </span>
+                      {/if}
+                    </TableCell>
+                  {/each}
+
+                  <TableCell class="bg-card sticky right-0 border-l text-right font-semibold tabular-nums">
+                    {lowerIsBetter ? formatTime(Number(entry.totalScore)) : Number(entry.totalScore)}
+                    {#if entry.scores.passed === false}
+                      <Badge variant="destructive">Failed</Badge>
+                    {/if}
+                  </TableCell>
+                </TableRow>
+              {/each}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      {#if total > PAGE_SIZE}
+        <div class="flex items-center justify-between gap-2">
+          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
+          <span class="text-muted-foreground text-sm tabular-nums">
+            {offset + 1}–{offset + items.length} of {total}
+          </span>
+          <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
+            Next
+          </Button>
+        </div>
+      {/if}
+
+      <p class="text-muted-foreground text-xs">
+        Showing each participant's best attempt. Ranks are within the filtered group. Click a column heading to sort.
+        <span class="sm:hidden">Open a challenge to see the per-exercise breakdown.</span>
+      </p>
+    {/if}
+  {:catch error}
+    <Alert variant="destructive">
+      <AlertTitle>Could not load the results</AlertTitle>
+      <AlertDescription>{error.message}</AlertDescription>
+    </Alert>
+  {/await}
 {:catch error}
   <Alert variant="destructive">
     <AlertTitle>Could not load the leaderboard</AlertTitle>

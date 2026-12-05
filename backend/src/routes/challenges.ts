@@ -1,18 +1,24 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenge_results, challenges, participants, templates } from "../db";
-import { eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, gte, lte } from "drizzle-orm/sql/expressions/conditions";
+import { asc } from "drizzle-orm/sql/expressions/select";
 import {
   idParamSchema,
   updateChallengeSchema,
   challengeResponseSchema,
   createChallengeResultSchema,
   challengeResultResponseSchema,
-  leaderboardEntrySchema,
+  leaderboardQuerySchema,
+  challengeWithLinksSchema,
+  paginatedLeaderboardSchema,
   templateResponseSchema,
+  type Exercise,
+  type ScoreBreakdown,
 } from "shared";
 import {
   bearerSecurity,
@@ -23,7 +29,62 @@ import {
   requireParticipant,
   requireSpaceMember,
 } from "../auth";
-import { scoreSubmission } from "../scoring";
+import { loadChallengeConfig, rankResults, scoreSubmission } from "../scoring";
+
+type SortableEntry = {
+  rank: number;
+  totalScore: string;
+  participantName: string;
+  createdAt: Date;
+  scores: ScoreBreakdown;
+};
+
+/** Reorders already ranked entries; ties stay in rank order. */
+const sortLeaderboard = <T extends SortableEntry>(
+  entries: T[],
+  sort: "rank" | "score" | "name" | "createdAt" | "exercise",
+  order: "asc" | "desc" | undefined,
+  exercise: Exercise | undefined
+) => {
+  // Points where the exercise is scored, the measurement itself where it is not.
+  const exerciseValue = (entry: T) => {
+    const score = entry.scores.exercises.find((e) => e.key === exercise?.key);
+    return score ? (score.maxPoints === null ? (score.value ?? 0) : score.points) : 0;
+  };
+  const compare = {
+    rank: (a: T, b: T) => a.rank - b.rank,
+    score: (a: T, b: T) => Number(a.totalScore) - Number(b.totalScore),
+    name: (a: T, b: T) => a.participantName.localeCompare(b.participantName, "lt"),
+    createdAt: (a: T, b: T) => a.createdAt.getTime() - b.createdAt.getTime(),
+    exercise: (a: T, b: T) => exerciseValue(a) - exerciseValue(b),
+  }[sort];
+
+  // The default direction puts the best (or alphabetically first, or oldest) entries on top.
+  const higherFirst =
+    sort === "score" || (sort === "exercise" && !(exercise?.scoring.kind === "none" && !exercise.higherIsBetter));
+  const direction = (order ?? (higherFirst ? "desc" : "asc")) === "asc" ? 1 : -1;
+
+  return [...entries].sort((a, b) => direction * compare(a, b) || a.rank - b.rank);
+};
+
+const link = (href: string) => ({ href });
+
+/** Links to the current page and its neighbours, keeping the request's filters and sorting. */
+const pageLinks = (requestUrl: string, limit: number, offset: number, total: number) => {
+  const { pathname, search, searchParams } = new URL(requestUrl);
+  const at = (newOffset: number) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("limit", String(limit));
+    params.set("offset", String(newOffset));
+    return link(`${pathname}?${params}`);
+  };
+
+  return {
+    self: link(`${pathname}${search}`),
+    prev: offset > 0 ? at(Math.max(0, offset - limit)) : undefined,
+    next: offset + limit < total ? at(offset + limit) : undefined,
+  };
+};
 
 const routes = new Hono()
   .get(
@@ -63,7 +124,7 @@ const routes = new Hono()
           description: "Challenge found",
           content: {
             "application/json": {
-              schema: resolver(challengeResponseSchema),
+              schema: resolver(challengeWithLinksSchema),
             },
           },
         },
@@ -76,7 +137,18 @@ const routes = new Hono()
     validator("param", idParamSchema),
     async (c) => {
       const challenge = await loadChallengeForCaller(c.req.valid("param").id, c.var.caller);
-      return c.json(challenge, 200);
+      return c.json(
+        {
+          ...challenge,
+          _links: {
+            self: link(`/challenges/${challenge.id}`),
+            space: link(`/spaces/${challenge.spaceId}`),
+            template: link(`/challenges/${challenge.id}/template`),
+            results: link(`/challenges/${challenge.id}/results`),
+          },
+        },
+        200
+      );
     }
   )
   .patch(
@@ -186,18 +258,22 @@ const routes = new Hono()
       operationId: "Get Challenge Results",
       tags: ["Challenges"],
       description:
-        "Get all results of a challenge (leaderboard), each with the participant who submitted it. " +
-        "Available to the space organizer and its participants.",
+        "Get the results of a challenge (leaderboard), each with the participant who submitted it, paged " +
+        "optionally filtered by participant gender, age range or participant id, and reducible to each " +
+        "participant's best attempt. Ordered by rank by default (the template decides whether high or low " +
+        "scores rank first). Available to the space organizer and " +
+        "its participants.",
       security: bearerSecurity,
       responses: {
         200: {
-          description: "A list of challenge results",
+          description: "A page of challenge results",
           content: {
             "application/json": {
-              schema: resolver(v.array(leaderboardEntrySchema)),
+              schema: resolver(paginatedLeaderboardSchema),
             },
           },
         },
+        400: { description: "Invalid query parameters" },
         401: { description: "Not authenticated" },
         403: { description: "No access to this challenge" },
         404: { description: "Challenge not found" },
@@ -205,10 +281,26 @@ const routes = new Hono()
     }),
     requireSpaceMember,
     validator("param", idParamSchema),
+    validator("query", leaderboardQuerySchema),
     async (c) => {
       const challenge = await loadChallengeForCaller(c.req.valid("param").id, c.var.caller);
+      const query = c.req.valid("query");
+      const config = await loadChallengeConfig(challenge);
 
-      const results = await db
+      const exercise = config.exercises.find((e) => e.key === query.exercise);
+      if (query.sort === "exercise" && !exercise) {
+        throw new HTTPException(400, { message: "Sorting by exercise needs the key of one of its exercises" });
+      }
+
+      // participantId is applied after ranking, so a single participant's rank stays meaningful.
+      const filters = and(
+        eq(challenge_results.challengeId, challenge.id),
+        query.gender ? eq(participants.gender, query.gender) : undefined,
+        query.minAge !== undefined ? gte(participants.age, query.minAge) : undefined,
+        query.maxAge !== undefined ? lte(participants.age, query.maxAge) : undefined
+      );
+
+      const rows = await db
         .select({
           id: challenge_results.id,
           challengeId: challenge_results.challengeId,
@@ -224,8 +316,33 @@ const routes = new Hono()
         })
         .from(challenge_results)
         .innerJoin(participants, eq(participants.id, challenge_results.participantId))
-        .where(eq(challenge_results.challengeId, challenge.id));
-      return c.json(results, 200);
+        .where(filters)
+        .orderBy(asc(challenge_results.createdAt));
+
+      // Ranking and best-attempt selection need the whole filtered set, so paging happens here.
+      const ranked = rankResults(config, rows, query.best === "true");
+      const matching = query.participantId
+        ? ranked.filter((entry) => entry.participantId === query.participantId)
+        : ranked;
+      const sorted = sortLeaderboard(matching, query.sort, query.order, exercise);
+
+      return c.json(
+        {
+          items: sorted
+            .slice(query.offset, query.offset + query.limit)
+            .map((entry) => ({ ...entry, _links: { self: link(`/challenge-results/${entry.id}`) } })),
+          total: matching.length,
+          rankedTotal: ranked.length,
+          limit: query.limit,
+          offset: query.offset,
+          _links: {
+            ...pageLinks(c.req.url, query.limit, query.offset, matching.length),
+            challenge: link(`/challenges/${challenge.id}`),
+            template: link(`/challenges/${challenge.id}/template`),
+          },
+        },
+        200
+      );
     }
   )
   .post(

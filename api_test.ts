@@ -299,9 +299,22 @@ assert(body.scores.exercises[0].points === 50, "Result should carry a per-exerci
 assert(body.scores.passed === false, "50 points is below this template's pass mark of 60");
 
 body = await expectStatus(`/challenges/${challengeId}/results`, { token: participant2Token }, 200);
-assert(body.length === 1, "Leaderboard should be visible to other participants");
+assert(body.items.length === 1 && body.total === 1, "Leaderboard should be visible to other participants");
 body = await expectStatus(`/challenges/${challengeId}/results`, { token: tokenA }, 200);
-assert(body.length === 1, "Leaderboard should be visible to the organizer");
+assert(body.items.length === 1 && body.limit === 20, "Leaderboard should be visible to the organizer");
+// Hypermedia: every advertised link must resolve.
+const advertised = body.items[0]._links.self.href;
+await expectStatus(advertised, { token: tokenA }, 200);
+assert(!body._links.next && !body._links.prev, "A single page should have no next or prev link");
+const linked = await expectStatus(`/challenges/${challengeId}`, { token: participant1Token }, 200);
+for (const { href } of Object.values(linked._links) as { href: string }[]) {
+  await expectStatus(href, { token: participant1Token }, 200);
+}
+body = await expectStatus(`/challenges/${challengeId}/results?limit=1&offset=1`, { token: tokenA }, 200);
+assert(body.items.length === 0 && body.total === 1, "Offset past the end should return an empty page");
+body = await expectStatus(`/challenges/${challengeId}/results?minAge=200`, { token: tokenA }, 400);
+body = await expectStatus(`/challenges/${challengeId}/results?limit=0`, { token: tokenA }, 400);
+body = await expectStatus(`/challenges/${challengeId}/results?sort=bogus`, { token: tokenA }, 400);
 await expectStatus(`/challenges/${challengeId}/results`, { token: tokenB }, 403);
 
 await expectStatus(`/challenge-results/${challengeResultId}`, { token: tokenA }, 200);
@@ -372,7 +385,7 @@ await expectStatus(`/challenge-results/${challengeResultId}`, { method: "DELETE"
 await expectStatus(`/challenge-results/${challengeResultId}`, { method: "DELETE", token: participant1Token }, 204);
 
 body = await expectStatus(`/challenges/${challengeId}/results`, { token: tokenA }, 200);
-assert(body.length === 0, "Results should be empty after deletion");
+assert(body.items.length === 0 && body.total === 0, "Results should be empty after deletion");
 
 // Participant refresh
 body = await expectStatus("/auth/refresh", { method: "POST", body: { refreshToken: participant1Refresh } }, 200);
