@@ -1,0 +1,169 @@
+<script lang="ts">
+  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+  import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+
+  import { api, unwrap } from "$lib/api";
+  import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
+  import Link from "$lib/components/Link.svelte";
+  import SpaceTitle from "$lib/components/SpaceTitle.svelte";
+  import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
+  import { Badge } from "$lib/components/ui/badge";
+  import { Button, buttonVariants } from "$lib/components/ui/button";
+  import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Skeleton } from "$lib/components/ui/skeleton";
+  import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/ui/table";
+  import { goto, href, ROUTES } from "$lib/routes";
+
+  let { id }: { id: string } = $props();
+
+  const space = $derived((async () => unwrap(await api.spaces[":id"].$get({ param: { id } })))());
+
+  // The new title after a rename, so the page need not reload to show it.
+  let renamed = $state<string | null>(null);
+
+  const challenges = $derived(
+    (async () => {
+      const found = await unwrap(await api.spaces[":id"].challenges.$get({ param: { id } }));
+      return found.toSorted((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
+    })()
+  );
+
+  // Loaded apart from the space, so one failing does not hide the other.
+  const participants = $derived(
+    (async () => {
+      const found = await unwrap(await api.spaces[":id"].participants.$get({ param: { id } }));
+      return found.toSorted((a, b) => a.name.localeCompare(b.name));
+    })()
+  );
+
+  // The space the delete dialog is about, set when it opens.
+  let selected = $state<{ id: string; title: string } | null>(null);
+  let deleteOpen = $state(false);
+
+  /** The full address, since this is what the organiser sends to participants. */
+  const joinLink = (shortId: string) => `${window.location.origin}${href(ROUTES.join, { shortId })}`;
+</script>
+
+<Link to={ROUTES.dashboard} class={buttonVariants({ variant: "ghost", size: "sm" })}>
+  <ArrowLeftIcon />
+  All spaces
+</Link>
+
+{#await space}
+  <Skeleton class="h-10 w-64" />
+  <Skeleton class="h-32 w-full" />
+{:then found}
+  <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+    <div class="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
+      <SpaceTitle spaceId={id} bind:title={() => renamed ?? found.title, (value) => (renamed = value)} />
+      <p class="text-muted-foreground text-sm">Created {new Date(found.createdAt).toLocaleDateString()}</p>
+    </div>
+    <Button
+      variant="destructive"
+      size="sm"
+      onclick={() => ((selected = { id, title: renamed ?? found.title }), (deleteOpen = true))}
+    >
+      <Trash2Icon />
+      Delete space
+    </Button>
+  </div>
+
+  <Card>
+    <CardHeader>
+      <CardTitle class="text-base">Join link</CardTitle>
+      <CardDescription>Send this to participants.</CardDescription>
+    </CardHeader>
+    <CardContent>
+      <code class="bg-muted block rounded-md px-2 py-1.5 text-sm break-all select-all">
+        {joinLink(found.shortId)}
+      </code>
+    </CardContent>
+  </Card>
+
+  <section class="space-y-3">
+    <h2 class="text-lg font-medium">Challenges</h2>
+
+    {#await challenges}
+      <Skeleton class="h-24 w-full" />
+    {:then items}
+      {#each items as challenge (challenge.id)}
+        <Link to={ROUTES.manageResults} params={{ id, challengeId: challenge.id }} class="group block rounded-4xl">
+          <Card class="group-hover:bg-muted/50 transition-colors">
+            <CardHeader>
+              <CardTitle class="flex flex-wrap items-center gap-2">
+                {challenge.title}
+                <Badge variant="secondary" class="capitalize">{challenge.status}</Badge>
+              </CardTitle>
+              <CardDescription>
+                {new Date(challenge.startDate).toLocaleDateString()} – {new Date(challenge.endDate).toLocaleDateString()}
+              </CardDescription>
+              <CardAction class="self-center">
+                <ChevronRightIcon class="text-muted-foreground size-4 transition-transform group-hover:translate-x-1" />
+              </CardAction>
+            </CardHeader>
+          </Card>
+        </Link>
+      {:else}
+        <p class="text-muted-foreground text-sm">This space has no challenges yet.</p>
+      {/each}
+    {:catch error}
+      <Alert variant="destructive">
+        <AlertTitle>Could not load the challenges</AlertTitle>
+        <AlertDescription>{error.message}</AlertDescription>
+      </Alert>
+    {/await}
+  </section>
+
+  <section class="space-y-3">
+    {#await participants}
+      <Skeleton class="h-40 w-full" />
+    {:then items}
+      <h2 class="text-lg font-medium">
+        Participants
+        <Badge variant="secondary">{items.length}</Badge>
+      </h2>
+
+      {#if items.length === 0}
+        <p class="text-muted-foreground text-sm">Nobody has joined yet.</p>
+      {:else}
+        <Card class="py-0">
+          <div class="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead class="text-right">Age</TableHead>
+                  <TableHead>Gender</TableHead>
+                  <TableHead class="max-sm:hidden">Joined</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {#each items as participant (participant.id)}
+                  <TableRow>
+                    <TableCell class="font-medium whitespace-normal">{participant.name}</TableCell>
+                    <TableCell class="text-right tabular-nums">{participant.age ?? "—"}</TableCell>
+                    <TableCell class="capitalize">{participant.gender ?? "—"}</TableCell>
+                    <TableCell class="max-sm:hidden">{new Date(participant.createdAt).toLocaleDateString()}</TableCell>
+                  </TableRow>
+                {/each}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      {/if}
+    {:catch error}
+      <Alert variant="destructive">
+        <AlertTitle>Could not load the participants</AlertTitle>
+        <AlertDescription>{error.message}</AlertDescription>
+      </Alert>
+    {/await}
+  </section>
+{:catch error}
+  <Alert variant="destructive">
+    <AlertTitle>Could not load this space</AlertTitle>
+    <AlertDescription>{error.message}</AlertDescription>
+  </Alert>
+{/await}
+
+<DeleteSpaceDialog bind:open={deleteOpen} space={selected} ondeleted={() => goto(ROUTES.dashboard)} />

@@ -68,7 +68,8 @@
     {@const totalShort =
       breakdown.passTotal !== null &&
       (breakdown.lowerIsBetter ? breakdown.total <= 0 || breakdown.total > breakdown.passTotal : breakdown.total < breakdown.passTotal)}
-    <p class="text-muted-foreground line-clamp-2 text-xs">
+    <!-- The compact form sits in pinned bars, where a phone has no room for the explanation. -->
+    <p class={["text-muted-foreground line-clamp-2 text-xs", compact && "hidden sm:[display:-webkit-box]"]}>
       {#if failing.length > 0}
         Below the pass mark in {failing.map((score) => score.name).join(", ")}.
       {/if}

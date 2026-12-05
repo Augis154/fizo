@@ -1,0 +1,135 @@
+<script lang="ts">
+  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import { parseTemplateConfig, type ParticipantGender, type RawMetrics } from "shared";
+
+  import { api, unwrap } from "$lib/api";
+  import DeleteResultDialog from "$lib/components/DeleteResultDialog.svelte";
+  import EditResultDialog from "$lib/components/EditResultDialog.svelte";
+  import Link from "$lib/components/Link.svelte";
+  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
+  import { Button, buttonVariants } from "$lib/components/ui/button";
+  import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Skeleton } from "$lib/components/ui/skeleton";
+  import { ROUTES } from "$lib/routes";
+
+  let { id, challengeId }: { id: string; challengeId: string } = $props();
+
+  const PAGE_SIZE = 20;
+
+  let offset = $state(0);
+  // Bumped after an edit or delete to re-run the loader.
+  let reloadToken = $state(0);
+
+  const header = $derived(
+    (async () => {
+      const [challenge, template] = await Promise.all([
+        api.challenges[":id"].$get({ param: { id: challengeId } }).then(unwrap),
+        api.challenges[":id"].template.$get({ param: { id: challengeId } }).then(unwrap),
+      ]);
+      return { challenge, config: parseTemplateConfig(template.config) };
+    })()
+  );
+
+  // Every attempt rather than each participant's best, since any one of them may be the wrong one.
+  const results = $derived.by(() => {
+    reloadToken;
+    const query = { sort: "createdAt", order: "desc", limit: String(PAGE_SIZE), offset: String(offset) } as const;
+    return api.challenges[":id"].results.$get({ param: { id: challengeId }, query }).then(unwrap);
+  });
+
+  let selected = $state<{ id: string; participantName: string; createdAt: string } | null>(null);
+  let deleteOpen = $state(false);
+  let shown = 0;
+
+  let editing = $state<{
+    id: string;
+    participantName: string;
+    participantAge: number | null;
+    participantGender: ParticipantGender | null;
+    rawMetrics: RawMetrics;
+  } | null>(null);
+  let editOpen = $state(false);
+
+  const deleted = () => {
+    // Deleting the only result on a later page would otherwise leave that page empty.
+    if (shown === 1 && offset > 0) offset -= PAGE_SIZE;
+    else reloadToken += 1;
+  };
+</script>
+
+<Link to={ROUTES.manageSpace} params={{ id }} class={buttonVariants({ variant: "ghost", size: "sm" })}>
+  <ArrowLeftIcon />
+  Back to space
+</Link>
+
+{#await header}
+  <Skeleton class="h-10 w-64" />
+  <Skeleton class="h-64 w-full" />
+{:then { challenge, config }}
+  <div class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{challenge.title}</h1>
+    <p class="text-muted-foreground text-sm">Submitted results, newest first</p>
+  </div>
+
+  <!-- Outside the results `{#await}`, so reloading does not tear it down while it is closing. -->
+  <EditResultDialog bind:open={editOpen} result={editing} {config} onsaved={() => (reloadToken += 1)} />
+
+  {#await results}
+    <Skeleton class="h-64 w-full" />
+  {:then { items, total }}
+    {#each items as result (result.id)}
+      <Card>
+        <CardHeader>
+          <CardTitle class="text-base">{result.participantName}</CardTitle>
+          <CardDescription>{new Date(result.createdAt).toLocaleString()}</CardDescription>
+          <CardAction class="flex gap-2">
+            <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
+              <PencilIcon />
+              Edit
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onclick={() => ((selected = result), (shown = items.length), (deleteOpen = true))}
+            >
+              <Trash2Icon />
+              Delete
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <ScoreBreakdown breakdown={result.scores} {config} />
+        </CardContent>
+      </Card>
+    {:else}
+      <p class="text-muted-foreground text-sm">Nobody has submitted a result yet.</p>
+    {/each}
+
+    {#if total > PAGE_SIZE}
+      <div class="flex items-center justify-between gap-2">
+        <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>Previous</Button>
+        <span class="text-muted-foreground text-sm tabular-nums">
+          {offset + 1}–{offset + items.length} of {total}
+        </span>
+        <Button variant="outline" disabled={offset + PAGE_SIZE >= total} onclick={() => (offset += PAGE_SIZE)}>
+          Next
+        </Button>
+      </div>
+    {/if}
+  {:catch error}
+    <Alert variant="destructive">
+      <AlertTitle>Could not load the results</AlertTitle>
+      <AlertDescription>{error.message}</AlertDescription>
+    </Alert>
+  {/await}
+{:catch error}
+  <Alert variant="destructive">
+    <AlertTitle>Could not load this challenge</AlertTitle>
+    <AlertDescription>{error.message}</AlertDescription>
+  </Alert>
+{/await}
+
+<DeleteResultDialog bind:open={deleteOpen} result={selected} ondeleted={deleted} />

@@ -120,14 +120,14 @@
     </Card>
   {/if}
 
-  <div class="flex flex-wrap items-end gap-3">
+  <div class="grid grid-cols-[3fr_2fr_2fr] items-end gap-2 sm:flex sm:flex-wrap sm:gap-3">
     <div class="space-y-1">
       <Label for="filter-gender">Gender</Label>
       <Select
         type="single"
         bind:value={() => gender, (value) => ((gender = value as typeof gender), (offset = 0))}
       >
-        <SelectTrigger id="filter-gender" class="w-36">{genderLabels[gender]}</SelectTrigger>
+        <SelectTrigger id="filter-gender" class="w-full sm:w-36">{genderLabels[gender]}</SelectTrigger>
         <SelectContent>
           {#each Object.entries(genderLabels) as [value, label] (value)}
             <SelectItem {value} {label} />
@@ -139,7 +139,7 @@
       <Label for="filter-min-age">Age from</Label>
       <Input
         id="filter-min-age"
-        class="w-24"
+        class="w-full sm:w-24"
         inputmode="numeric"
         value={minAge}
         onchange={(event) => ((minAge = event.currentTarget.value.trim()), (offset = 0))}
@@ -149,7 +149,7 @@
       <Label for="filter-max-age">Age to</Label>
       <Input
         id="filter-max-age"
-        class="w-24"
+        class="w-full sm:w-24"
         inputmode="numeric"
         value={maxAge}
         onchange={(event) => ((maxAge = event.currentTarget.value.trim()), (offset = 0))}
@@ -205,7 +205,7 @@
               {#each items as entry (entry.id)}
                 <TableRow class={entry.participantId === participant.id ? "bg-muted/50" : undefined}>
                   <TableCell class="text-muted-foreground tabular-nums">{entry.rank}</TableCell>
-                  <TableCell class="bg-card sticky left-0 font-medium">
+                  <TableCell class="bg-card sticky left-0 font-medium max-sm:whitespace-normal max-sm:wrap-anywhere">
                     {entry.participantName}
                     {#if entry.participantId === participant.id}
                       <Badge variant="secondary">You</Badge>

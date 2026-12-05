@@ -10,7 +10,6 @@
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent } from "$lib/components/ui/card";
-  import { Separator } from "$lib/components/ui/separator";
   import type { SessionParticipant } from "$lib/session.svelte";
 
   type Props = {
@@ -85,17 +84,24 @@
     {/each}
   </div>
 
-  <!-- Pinned to the bottom so the running score and submit stay reachable on a phone. It has no
-       header, and the "still needed" list is clamped, to keep it from eating the small screen. -->
-  <Card class="bg-card/95 sticky bottom-4 shadow-lg backdrop-blur">
-    <CardContent class="space-y-3 py-4">
+  <!-- Pinned to the bottom so the running score and submit stay reachable on a phone. It covers
+       whatever is behind it, so it is kept short and opaque: on a small screen the button label
+       says how much is left instead of listing it underneath. -->
+  <Card class="sticky bottom-2 gap-0 py-0 shadow-lg sm:bottom-4">
+    <CardContent class="space-y-2 py-3">
       <ScoreBreakdown {breakdown} {config} compact showVerdict={started} />
-      <Separator />
       <Button type="submit" size="lg" class="h-11 w-full" disabled={submitting || incomplete.length > 0}>
-        {submitting ? "Saving…" : "Submit result"}
+        {#if submitting}
+          Saving…
+        {:else if incomplete.length > 0}
+          <span class="sm:hidden">{incomplete.length} more to fill in</span>
+          <span class="hidden sm:inline">Submit result</span>
+        {:else}
+          Submit result
+        {/if}
       </Button>
       {#if incomplete.length > 0}
-        <p class="text-muted-foreground line-clamp-2 text-center text-xs">
+        <p class="text-muted-foreground line-clamp-2 hidden text-center text-xs sm:block">
           Still needed: {incomplete.map((exercise) => exercise.name).join(", ")}
         </p>
       {/if}

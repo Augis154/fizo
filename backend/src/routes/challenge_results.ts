@@ -11,7 +11,6 @@ import {
   bearerSecurity,
   loadChallengeForCaller,
   requireAdmin,
-  requireParticipant,
   requireSpaceMember,
   type Caller,
 } from "../auth";
@@ -85,7 +84,7 @@ const routes = new Hono()
     describeRoute({
       operationId: "Update Challenge Result",
       tags: ["Challenges Results"],
-      description: "Update a result submitted by the authenticated participant",
+      description: "Update and re-score a result. Allowed for the participant who submitted it and the space organizer.",
       security: bearerSecurity,
       responses: {
         200: {
@@ -98,20 +97,17 @@ const routes = new Hono()
         },
         400: { description: "Metrics do not match the challenge's template" },
         401: { description: "Not authenticated" },
-        403: { description: "You can only update your own results" },
+        403: { description: "No permission to update this result" },
         404: { description: "Challenge result not found" },
       },
     }),
-    requireParticipant,
+    requireSpaceMember,
     validator("param", idParamSchema),
     validator("json", updateChallengeResultSchema),
     async (c) => {
-      const participant = c.var.participant;
-      const { result, challenge } = await loadResultForCaller(c.req.valid("param").id, {
-        kind: "participant",
-        participant,
-      });
-      if (result.participantId !== participant.id) {
+      const caller = c.var.caller;
+      const { result, challenge } = await loadResultForCaller(c.req.valid("param").id, caller);
+      if (caller.kind === "participant" && result.participantId !== caller.participant.id) {
         throw new HTTPException(403, { message: "You can only update your own results" });
       }
 
@@ -120,7 +116,7 @@ const routes = new Hono()
         return c.json(result, 200);
       }
 
-      const scored = await scoreSubmission(challenge, participant.id, rawMetrics);
+      const scored = await scoreSubmission(challenge, result.participantId, rawMetrics);
 
       const [updated] = await db
         .update(challenge_results)

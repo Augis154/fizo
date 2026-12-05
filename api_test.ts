@@ -334,6 +334,21 @@ assert(body.rawMetrics.repetitions === 12, "Result update did not change raw met
 assert(body.totalScore === "60.00", "Editing a result should re-score it");
 assert(body.scores.passed === true, "60 points should meet the pass mark");
 
+// The space's organizer may correct a result; another organizer may not.
+await expectStatus(
+  `/challenge-results/${challengeResultId}`,
+  { method: "PATCH", token: tokenB, body: { rawMetrics: { repetitions: 99 } } },
+  403
+);
+const participantResultOwner: string = body.participantId;
+body = await expectStatus(
+  `/challenge-results/${challengeResultId}`,
+  { method: "PATCH", token: tokenA, body: { rawMetrics: { repetitions: 12 } } },
+  200
+);
+assert(body.participantId === participantResultOwner, "An organizer edit must not change whose result it is");
+assert(body.totalScore === "60.00", "An organizer edit should be scored on the server");
+
 // Rejoining after losing the session returns the earlier results.
 body = await expectStatus(`/spaces/join/${shortId}`, { method: "POST", body: { name: "Participant 1" } }, 200);
 const participant1RejoinToken: string = body.accessToken;

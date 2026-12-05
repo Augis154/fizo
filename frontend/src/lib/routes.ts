@@ -35,6 +35,8 @@ export const ROUTES = {
   login: defineRoute("/login"),
   register: defineRoute("/register"),
   dashboard: defineRoute("/dashboard", { requires: "organizer" }),
+  manageSpace: defineRoute("/dashboard/spaces/:id", { requires: "organizer" }),
+  manageResults: defineRoute("/dashboard/spaces/:id/challenges/:challengeId", { requires: "organizer" }),
   join: defineRoute("/join/:shortId"),
   space: defineRoute("/space", { requires: "participant" }),
   challenge: defineRoute("/challenge/:id", { requires: "participant" }),

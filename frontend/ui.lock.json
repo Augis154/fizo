@@ -36,6 +36,22 @@
       "index.ts": "41b4e0bf782f5e2b"
     }
   },
+  "dialog": {
+    "upstream": "9afa006cb137bf4e",
+    "files": {
+      "dialog-close.svelte": "4a9a1a6327d4e68f",
+      "dialog-content.svelte": "c429e8cff2ff0f34",
+      "dialog-description.svelte": "b2f4226eaceee5e8",
+      "dialog-footer.svelte": "6144ce5ee955e324",
+      "dialog-header.svelte": "6181d05b66e994ba",
+      "dialog-overlay.svelte": "f1418df95281cea0",
+      "dialog-portal.svelte": "718c0b6672a2911d",
+      "dialog-title.svelte": "9f17cbe915a6fb7a",
+      "dialog-trigger.svelte": "7b72b3d7fc35bf00",
+      "dialog.svelte": "cc60100e895410b9",
+      "index.ts": "8357364bc114cc30"
+    }
+  },
   "dropdown-menu": {
     "upstream": "cfeb47be7b764cf4",
     "files": {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { exerciseTargets, formatMeasurement, joinTime, type Exercise, type Scorable } from "shared";
+  import { exerciseTargets, formatMeasurement, joinTime, splitTime, type Exercise, type Scorable } from "shared";
 
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
@@ -20,8 +20,19 @@
   let { exercise, participant, value = $bindable(), points, maxPoints, passPoints }: Props = $props();
 
   // A time exercise is stored as seconds but entered as minutes + seconds, like FIZO202's run field.
-  let minutes = $state<number | null>(null);
-  let seconds = $state<number | null>(null);
+  // Seeded once, so that editing a stored result starts from its time.
+  // svelte-ignore state_referenced_locally
+  const initial = value === null ? null : splitTime(value);
+  let minutes = $state<number | null>(initial?.minutes ?? null);
+  let seconds = $state<number | null>(initial?.seconds ?? null);
+
+  // The parent resets the value after a submit, which the two boxes have to follow.
+  $effect(() => {
+    if (value === null) {
+      minutes = null;
+      seconds = null;
+    }
+  });
 
   const onTimeInput = () => {
     value = joinTime(minutes, seconds);

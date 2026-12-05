@@ -16,6 +16,8 @@
   import Landing from "./routes/Landing.svelte";
   import Leaderboard from "./routes/Leaderboard.svelte";
   import Login from "./routes/Login.svelte";
+  import ManageResults from "./routes/ManageResults.svelte";
+  import ManageSpace from "./routes/ManageSpace.svelte";
   import Register from "./routes/Register.svelte";
   import Space from "./routes/Space.svelte";
 
@@ -28,6 +30,8 @@
     login: Login,
     register: Register,
     dashboard: Dashboard,
+    manageSpace: ManageSpace,
+    manageResults: ManageResults,
     join: Join,
     space: Space,
     challenge: Challenge,
