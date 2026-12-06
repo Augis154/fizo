@@ -41,7 +41,9 @@
   <div class="space-y-1">
     <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
       {user.name}
-      <Badge variant="secondary">{user.role === "admin" ? m.dashboard_role_admin() : m.dashboard_role_organiser()}</Badge>
+      <Badge variant="secondary">
+        {user.role === "admin" ? m.dashboard_role_admin() : m.dashboard_role_organiser()}
+      </Badge>
     </h1>
     <p class="text-muted-foreground text-sm break-all">{user.email}</p>
   </div>

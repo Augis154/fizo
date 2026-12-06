@@ -68,8 +68,12 @@
       maxlength={255}
       autocomplete="off"
     />
-    <Button type="submit" size="sm" disabled={saving || draft.trim() === ""}>{saving ? m.common_saving() : m.common_save()}</Button>
-    <Button type="button" variant="outline" size="sm" disabled={saving} onclick={() => (editing = false)}>{m.common_cancel()}</Button>
+    <Button type="submit" size="sm" disabled={saving || draft.trim() === ""}>
+      {saving ? m.common_saving() : m.common_save()}
+    </Button>
+    <Button type="button" variant="outline" size="sm" disabled={saving} onclick={() => (editing = false)}>
+      {m.common_cancel()}
+    </Button>
   </form>
 {:else}
   <div class="flex items-center gap-1">

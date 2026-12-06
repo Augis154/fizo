@@ -57,7 +57,9 @@
       </form>
 
       {#snippet login()}<Link to={ROUTES.login} class="underline underline-offset-4">{m.nav_log_in()}</Link>{/snippet}
-      {#snippet register()}<Link to={ROUTES.register} class="underline underline-offset-4">{m.landing_create_account()}</Link>{/snippet}
+      {#snippet register()}<Link to={ROUTES.register} class="underline underline-offset-4">
+          {m.landing_create_account()}
+        </Link>{/snippet}
       <p class="text-muted-foreground text-sm">
         <Rich text={m.landing_organising({ login: slot(0), register: slot(1) })} parts={[login, register]} />
       </p>

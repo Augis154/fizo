@@ -30,7 +30,7 @@
       <div class="flex items-center justify-between gap-3 text-sm">
         <span class="min-w-0 flex-1 truncate">{score.name}</span>
         <span class="tabular-nums">
-          {exercise ? formatMeasurement(exercise, score.value) : (score.value === null ? "—" : formatNumber(score.value))}
+          {exercise ? formatMeasurement(exercise, score.value) : score.value === null ? "—" : formatNumber(score.value)}
         </span>
         {#if score.maxPoints !== null}
           <Badge
@@ -69,7 +69,9 @@
     {@const failing = breakdown.exercises.filter((score) => score.passed === false)}
     {@const totalShort =
       breakdown.passTotal !== null &&
-      (breakdown.lowerIsBetter ? breakdown.total <= 0 || breakdown.total > breakdown.passTotal : breakdown.total < breakdown.passTotal)}
+      (breakdown.lowerIsBetter
+        ? breakdown.total <= 0 || breakdown.total > breakdown.passTotal
+        : breakdown.total < breakdown.passTotal)}
     <!-- The compact form sits in pinned bars, where a phone has no room for the explanation. -->
     <p class={["text-muted-foreground line-clamp-2 text-xs", compact && "hidden sm:[display:-webkit-box]"]}>
       {#if failing.length > 0}

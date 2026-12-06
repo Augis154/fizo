@@ -256,7 +256,11 @@ await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: token
 
 // The template may be swapped while nothing has been submitted.
 for (const templateId of [publicTemplateId, privateTemplateId]) {
-  body = await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { templateId } }, 200);
+  body = await expectStatus(
+    `/challenges/${challengeId}`,
+    { method: "PATCH", token: tokenA, body: { templateId } },
+    200
+  );
   assert(body.templateId === templateId, "Challenge update did not change the template");
 }
 
@@ -413,7 +417,11 @@ for (const offset of [-10, 10]) {
   );
   // After the end a participant cannot withdraw a result either. The organizer can, tested further down.
   if (offset < 0) {
-    body = await expectStatus(`/challenge-results/${challengeResultId}`, { method: "DELETE", token: participant1Token }, 409);
+    body = await expectStatus(
+      `/challenge-results/${challengeResultId}`,
+      { method: "DELETE", token: participant1Token },
+      409
+    );
     assert(body.code === "challenge_finished", "A refused delete should say why");
   }
 }
@@ -447,7 +455,10 @@ body = await expectStatus(
   { method: "POST", token: participant1Token, body: { rawMetrics: { repetitions: 7 } } },
   201
 );
-const finished = { startDate: new Date(Date.now() - 2 * DAY).toISOString(), endDate: new Date(Date.now() - DAY).toISOString() };
+const finished = {
+  startDate: new Date(Date.now() - 2 * DAY).toISOString(),
+  endDate: new Date(Date.now() - DAY).toISOString(),
+};
 await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: finished }, 200);
 await expectStatus(`/challenge-results/${body.id}`, { method: "DELETE", token: tokenA }, 204);
 await expectStatus(`/challenges/${challengeId}`, { method: "PATCH", token: tokenA, body: { startDate, endDate } }, 200);

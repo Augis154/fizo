@@ -15,6 +15,12 @@
     "db:migrate": "bun --filter backend db:migrate",
     "db:studio": "bun --filter backend db:studio",
     "admin:create": "bun --cwd backend run admin:create",
-    "db:seed": "bun --filter backend db:seed"
+    "db:seed": "bun --filter backend db:seed",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^4.2.0"
   }
 }

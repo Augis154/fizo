@@ -49,11 +49,25 @@
     <form class="space-y-4" onsubmit={submit}>
       <div class="space-y-1.5">
         <Label for="register-name">{m.common_name()}</Label>
-        <Input id="register-name" class="h-11 text-base" bind:value={name} required maxlength={255} autocomplete="name" />
+        <Input
+          id="register-name"
+          class="h-11 text-base"
+          bind:value={name}
+          required
+          maxlength={255}
+          autocomplete="name"
+        />
       </div>
       <div class="space-y-1.5">
         <Label for="register-email">{m.common_email()}</Label>
-        <Input id="register-email" type="email" class="h-11 text-base" bind:value={email} required autocomplete="email" />
+        <Input
+          id="register-email"
+          type="email"
+          class="h-11 text-base"
+          bind:value={email}
+          required
+          autocomplete="email"
+        />
       </div>
       <div class="space-y-1.5">
         <Label for="register-password">{m.common_password()}</Label>

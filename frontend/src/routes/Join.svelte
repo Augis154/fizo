@@ -21,9 +21,7 @@
   let gender = $state<ParticipantGender | null>(null);
   let submitting = $state(false);
 
-  const space = $derived(
-    (async () => unwrap(await api.spaces.join[":shortId"].$get({ param: { shortId } })))()
-  );
+  const space = $derived((async () => unwrap(await api.spaces.join[":shortId"].$get({ param: { shortId } })))());
 
   const join = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -83,7 +81,15 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
             <Label for="join-age">{m.common_age()}</Label>
-            <Input id="join-age" type="number" min="1" max="120" inputmode="numeric" class="h-11 text-base" bind:value={age} />
+            <Input
+              id="join-age"
+              type="number"
+              min="1"
+              max="120"
+              inputmode="numeric"
+              class="h-11 text-base"
+              bind:value={age}
+            />
           </div>
 
           <div class="space-y-1.5">

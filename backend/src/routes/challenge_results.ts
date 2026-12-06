@@ -6,13 +6,7 @@ import { validator, resolver, describeRoute } from "hono-openapi";
 import db, { challenge_results } from "../db";
 import { eq } from "drizzle-orm/sql/expressions/conditions";
 import { challengeStatus, idParamSchema, updateChallengeResultSchema, challengeResultResponseSchema } from "shared";
-import {
-  bearerSecurity,
-  loadChallengeForCaller,
-  requireAdmin,
-  requireSpaceMember,
-  type Caller,
-} from "../auth";
+import { bearerSecurity, loadChallengeForCaller, requireAdmin, requireSpaceMember, type Caller } from "../auth";
 import { assertChallengeOpen, assertTemplateUnchanged, scoreSubmission } from "../scoring";
 import { ApiError } from "../errors";
 

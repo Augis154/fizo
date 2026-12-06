@@ -94,7 +94,9 @@
         </div>
         <span class="pb-2 text-lg leading-none">:</span>
         <div class="flex-1 space-y-1.5">
-          <Label for="exercise-{exercise.key}-seconds" class="text-muted-foreground text-xs">{m.result_seconds()}</Label>
+          <Label for="exercise-{exercise.key}-seconds" class="text-muted-foreground text-xs">
+            {m.result_seconds()}
+          </Label>
           <Input
             id="exercise-{exercise.key}-seconds"
             type="number"

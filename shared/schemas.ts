@@ -193,7 +193,13 @@ export const leaderboardEntrySchema = v.object({
 
 // Paging and filtering of the leaderboard (query strings arrive as text, hence the conversions).
 const intParam = (min: number, max: number) =>
-  v.pipe(v.string(), v.regex(/^\d+$/, "Must be a non-negative integer"), v.transform(Number), v.minValue(min), v.maxValue(max));
+  v.pipe(
+    v.string(),
+    v.regex(/^\d+$/, "Must be a non-negative integer"),
+    v.transform(Number),
+    v.minValue(min),
+    v.maxValue(max)
+  );
 
 export const MAX_PAGE_SIZE = 100;
 

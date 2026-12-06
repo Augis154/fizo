@@ -42,7 +42,8 @@
       <!-- Padded clear of the close button, and a long name may break. -->
       <Dialog.Title class="pr-8 wrap-anywhere">{m.space_delete_title({ title: space?.title ?? "" })}</Dialog.Title>
       <Dialog.Description>
-        {m.space_delete_description()} {m.common_cannot_be_undone()}
+        {m.space_delete_description()}
+        {m.common_cannot_be_undone()}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>

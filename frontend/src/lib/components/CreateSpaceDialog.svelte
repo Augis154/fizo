@@ -57,7 +57,7 @@
         <Button type="button" variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
         <Button type="submit" disabled={saving || title.trim() === ""}>
           <PlusIcon />
-        {saving ? m.common_creating() : m.common_create()}
+          {saving ? m.common_creating() : m.common_create()}
         </Button>
       </Dialog.Footer>
     </form>

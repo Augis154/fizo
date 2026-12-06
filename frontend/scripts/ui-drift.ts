@@ -46,7 +46,9 @@ const upstreamHash = async (name: string): Promise<string | null> => {
 
 const localHashes = async (name: string): Promise<Record<string, string>> => {
   const files = (await readdir(`${UI_DIR}/${name}`)).sort();
-  const entries = await Promise.all(files.map(async (file) => [file, sha(await Bun.file(`${UI_DIR}/${name}/${file}`).text())]));
+  const entries = await Promise.all(
+    files.map(async (file) => [file, sha(await Bun.file(`${UI_DIR}/${name}/${file}`).text())])
+  );
   return Object.fromEntries(entries);
 };
 

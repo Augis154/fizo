@@ -167,7 +167,9 @@
 
       {#if total > PAGE_SIZE}
         <div class="flex items-center justify-between gap-2">
-          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>{m.common_previous()}</Button>
+          <Button variant="outline" disabled={offset === 0} onclick={() => (offset -= PAGE_SIZE)}>
+            {m.common_previous()}
+          </Button>
           <span class="text-muted-foreground text-sm tabular-nums">
             {m.common_page_range({ from: offset + 1, to: offset + items.length, total })}
           </span>

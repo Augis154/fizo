@@ -77,7 +77,9 @@
     <ScoreBreakdown {breakdown} {config} compact />
     <Dialog.Footer class="flex-row justify-end">
       <Button type="button" variant="outline" onclick={oncancel}>{m.common_cancel()}</Button>
-      <Button type="submit" disabled={saving || incomplete.length > 0}>{saving ? m.common_saving() : m.common_save()}</Button>
+      <Button type="submit" disabled={saving || incomplete.length > 0}>
+        {saving ? m.common_saving() : m.common_save()}
+      </Button>
     </Dialog.Footer>
   </div>
 </form>

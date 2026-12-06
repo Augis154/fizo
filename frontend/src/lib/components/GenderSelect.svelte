@@ -22,7 +22,11 @@
   let { id, value = $bindable() }: Props = $props();
 </script>
 
-<Select type="single" allowDeselect bind:value={() => value ?? "", (next) => (value = (next || null) as ParticipantGender | null)}>
+<Select
+  type="single"
+  allowDeselect
+  bind:value={() => value ?? "", (next) => (value = (next || null) as ParticipantGender | null)}
+>
   <!-- The height is set per size variant, so it has to be overridden the same way. -->
   <SelectTrigger {id} class="w-full text-base data-[size=default]:h-11">
     {#if value}

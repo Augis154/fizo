@@ -1,0 +1,14 @@
+node_modules
+dist
+.wrangler
+bun.lock
+*.pdf
+
+# generated
+frontend/src/lib/paraglide
+
+# generated shadcn-svelte components (see frontend/src/lib/components/ui/README.md)
+frontend/src/lib/components/ui
+
+# inlang cache
+frontend/project.inlang/cache

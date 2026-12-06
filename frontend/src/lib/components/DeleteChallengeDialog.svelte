@@ -40,9 +40,12 @@
   <Dialog.Content>
     <Dialog.Header>
       <!-- Padded clear of the close button, and a long name may break. -->
-      <Dialog.Title class="pr-8 wrap-anywhere">{m.challenge_delete_title({ title: challenge?.title ?? "" })}</Dialog.Title>
+      <Dialog.Title class="pr-8 wrap-anywhere">
+        {m.challenge_delete_title({ title: challenge?.title ?? "" })}
+      </Dialog.Title>
       <Dialog.Description>
-        {m.challenge_delete_description()} {m.common_cannot_be_undone()}
+        {m.challenge_delete_description()}
+        {m.common_cannot_be_undone()}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
