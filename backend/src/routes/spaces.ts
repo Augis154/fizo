@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { nanoid } from "nanoid";
 
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
@@ -9,6 +8,10 @@ import { and, eq } from "drizzle-orm/sql/expressions/conditions";
 import {
   idParamSchema,
   spaceShortIdParamSchema,
+  joinChallengeParamSchema,
+  publicChallengeResponseSchema,
+  missingScorableFields,
+  challengeStatus,
   createSpaceSchema,
   updateSpaceSchema,
   joinSpaceSchema,
@@ -31,7 +34,7 @@ import {
   requireOrganizer,
   requireSpaceMember,
 } from "../auth";
-import { assertValidPeriod } from "../scoring";
+import { assertValidPeriod, loadChallengeConfig } from "../scoring";
 import { ApiError } from "../errors";
 
 const routes = new Hono()
@@ -87,7 +90,7 @@ const routes = new Hono()
 
       const [created] = await db
         .insert(spaces)
-        .values({ organizerId: c.var.organizer.userId, title: body.title, shortId: nanoid(12) })
+        .values({ organizerId: c.var.organizer.userId, title: body.title })
         .returning();
 
       return c.json(created, 201);
@@ -246,12 +249,18 @@ const routes = new Hono()
       assertValidPeriod(body);
       await loadVisibleTemplate(body.templateId, c.var.organizer);
 
-      const [created] = await db
-        .insert(challenges)
-        .values({ ...body, spaceId: space.id })
-        .returning();
-
-      return c.json(created, 201);
+      // The short code is random and only unique within the space, so the rare clash is retried.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const [created] = await db
+            .insert(challenges)
+            .values({ ...body, spaceId: space.id })
+            .returning();
+          return c.json(created, 201);
+        } catch (error) {
+          if (attempt >= 4 || getPgErrorCode(error) !== PG_UNIQUE_VIOLATION) throw error;
+        }
+      }
     }
   )
   .get(
@@ -312,6 +321,52 @@ const routes = new Hono()
       }
 
       return c.json(space, 200);
+    }
+  )
+  .get(
+    "/join/:shortId/challenges/:challenge",
+    describeRoute({
+      operationId: "Get Challenge by Join Link",
+      tags: ["Spaces"],
+      description:
+        "Public lookup for a join link that leads to one challenge. Says which participant details the " +
+        "challenge's scoring depends on, so the join page asks only for those.",
+      responses: {
+        200: {
+          description: "Challenge found",
+          content: { "application/json": { schema: resolver(publicChallengeResponseSchema) } },
+        },
+        404: { description: "Space or challenge not found" },
+      },
+    }),
+    validator("param", joinChallengeParamSchema),
+    async (c) => {
+      const { shortId, challenge: code } = c.req.valid("param");
+      const [space] = await db.select().from(spaces).where(eq(spaces.shortId, shortId));
+      if (!space) {
+        throw new ApiError(404, "space_not_found");
+      }
+      const [challenge] = await db
+        .select()
+        .from(challenges)
+        .where(and(eq(challenges.shortId, code), eq(challenges.spaceId, space.id)));
+      if (!challenge) {
+        throw new ApiError(404, "challenge_not_found");
+      }
+
+      const needed = missingScorableFields(await loadChallengeConfig(challenge), { age: null, gender: null });
+      return c.json(
+        {
+          shortId: space.shortId,
+          spaceTitle: space.title,
+          challengeId: challenge.id,
+          challengeTitle: challenge.title,
+          status: challengeStatus(challenge),
+          requiresAge: needed.includes("age"),
+          requiresGender: needed.includes("gender"),
+        },
+        200
+      );
     }
   )
   .post(

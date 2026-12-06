@@ -38,6 +38,7 @@ export const ROUTES = {
   manageSpace: defineRoute("/dashboard/spaces/:id", { requires: "organizer" }),
   manageResults: defineRoute("/dashboard/spaces/:id/challenges/:challengeId", { requires: "organizer" }),
   join: defineRoute("/join/:shortId"),
+  joinChallenge: defineRoute("/join/:shortId/:challenge"),
   space: defineRoute("/space", { requires: "participant" }),
   challenge: defineRoute("/challenge/:id", { requires: "participant" }),
   submitResult: defineRoute("/challenge/:id/submit", { requires: "participant" }),

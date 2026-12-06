@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgEnum, snakeCase, uniqueIndex } from "drizzle-orm/pg-core";
 import { uuid, varchar, text, boolean, timestamp, jsonb, integer, numeric } from "drizzle-orm/pg-core";
 
+import { newChallengeShortId, newSpaceShortId } from "./short-id";
 import type { RawMetrics, ScoreBreakdown, TemplateConfig } from "shared";
 
 const table = snakeCase.table;
@@ -36,24 +37,30 @@ export const spaces = table("space", {
   organizerId: uuid()
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  shortId: varchar({ length: 32 }).notNull().unique(),
+  shortId: varchar({ length: 32 }).notNull().unique().$defaultFn(newSpaceShortId),
   title: varchar({ length: 255 }).notNull(),
   createdAt: timestamp().defaultNow().notNull(),
 });
 
-export const challenges = table("challenge", {
-  id: uuid().defaultRandom().primaryKey(),
-  spaceId: uuid()
-    .notNull()
-    .references(() => spaces.id, { onDelete: "cascade" }),
-  templateId: uuid()
-    .notNull()
-    .references(() => templates.id),
-  title: varchar({ length: 255 }).notNull(),
-  startDate: timestamp({ withTimezone: true }).notNull(),
-  endDate: timestamp({ withTimezone: true }).notNull(),
-  createdAt: timestamp().defaultNow().notNull(),
-});
+export const challenges = table(
+  "challenge",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    spaceId: uuid()
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    // The challenge's part of its share link, `/join/<space>/<challenge>`. Only unique within the space.
+    shortId: varchar({ length: 6 }).notNull().$defaultFn(newChallengeShortId),
+    templateId: uuid()
+      .notNull()
+      .references(() => templates.id),
+    title: varchar({ length: 255 }).notNull(),
+    startDate: timestamp({ withTimezone: true }).notNull(),
+    endDate: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp().defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("challenge_space_short_id_unique").on(t.spaceId, t.shortId)]
+);
 
 export const participants = table(
   "participant",

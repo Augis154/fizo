@@ -3,10 +3,12 @@
   import { describeError } from "$lib/errors";
   import { formatDate } from "$lib/format";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
+  import { copyLink } from "$lib/copy";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
@@ -83,10 +85,14 @@
       <CardTitle class="text-base">{m.space_join_link()}</CardTitle>
       <CardDescription>{m.space_join_link_hint()}</CardDescription>
     </CardHeader>
-    <CardContent>
-      <code class="bg-muted block rounded-md px-2 py-1.5 text-sm break-all select-all">
+    <CardContent class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <code class="bg-muted block min-w-0 flex-1 rounded-md px-2 py-1.5 text-sm break-all select-all">
         {joinLink(found.shortId)}
       </code>
+      <Button variant="outline" size="sm" onclick={() => copyLink(joinLink(found.shortId))}>
+        <CopyIcon />
+        {m.common_copy()}
+      </Button>
     </CardContent>
   </Card>
 

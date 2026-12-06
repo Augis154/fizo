@@ -26,6 +26,7 @@
     manageSpace: () => import("./routes/ManageSpace.svelte"),
     manageResults: () => import("./routes/ManageResults.svelte"),
     join: () => import("./routes/Join.svelte"),
+    joinChallenge: () => import("./routes/Join.svelte"),
     space: () => import("./routes/Space.svelte"),
     challenge: () => import("./routes/Challenge.svelte"),
     submitResult: () => import("./routes/SubmitResult.svelte"),

@@ -2,11 +2,13 @@
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
   import { formatDateTime } from "$lib/format";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { parseTemplateConfig, scoredBeforeTemplateChange, type ParticipantGender, type RawMetrics } from "shared";
 
   import { api, unwrap } from "$lib/api";
+  import { copyLink } from "$lib/copy";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
   import BackLink from "$lib/components/BackLink.svelte";
   import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
@@ -19,7 +21,7 @@
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import { goto, ROUTES } from "$lib/routes";
+  import { goto, href, ROUTES } from "$lib/routes";
 
   let { id, challengeId }: { id: string; challengeId: string } = $props();
 
@@ -31,11 +33,12 @@
 
   const header = $derived(
     (async () => {
-      const [challenge, template] = await Promise.all([
+      const [challenge, template, space] = await Promise.all([
         api.challenges[":id"].$get({ param: { id: challengeId } }).then(unwrap),
         api.challenges[":id"].template.$get({ param: { id: challengeId } }).then(unwrap),
+        api.spaces[":id"].$get({ param: { id } }).then(unwrap),
       ]);
-      return { challenge, template, config: parseTemplateConfig(template.config) };
+      return { challenge, template, space, config: parseTemplateConfig(template.config) };
     })()
   );
 
@@ -79,7 +82,7 @@
 {#await header}
   <Skeleton class="h-10 w-64" />
   <Skeleton class="h-64 w-full" />
-{:then { challenge, template, config }}
+{:then { challenge, template, space, config }}
   {@const current = saved ?? challenge}
   <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
     <div class="min-w-0 space-y-1">
@@ -100,6 +103,21 @@
       </Button>
     </div>
   </div>
+
+  {@const link = `${window.location.origin}${href(ROUTES.joinChallenge, { shortId: space.shortId, challenge: challenge.shortId })}`}
+  <Card>
+    <CardHeader>
+      <CardTitle class="text-base">{m.challenge_link()}</CardTitle>
+      <CardDescription>{m.challenge_link_hint()}</CardDescription>
+    </CardHeader>
+    <CardContent class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <code class="bg-muted block min-w-0 flex-1 rounded-md px-2 py-1.5 text-sm break-all select-all">{link}</code>
+      <Button variant="outline" size="sm" onclick={() => copyLink(link)}>
+        <CopyIcon />
+        {m.common_copy()}
+      </Button>
+    </CardContent>
+  </Card>
 
   <ChallengeDialog bind:open={challengeEditOpen} spaceId={id} challenge={current} onsaved={(next) => (saved = next)} />
   <DeleteChallengeDialog

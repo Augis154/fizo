@@ -97,6 +97,24 @@ export const publicSpaceResponseSchema = v.object({
   title: v.string(),
 });
 
+export const joinChallengeParamSchema = v.object({
+  shortId: v.pipe(v.string(), v.minLength(1)),
+  /** The challenge's short code. */
+  challenge: v.pipe(v.string(), v.minLength(1), v.maxLength(32)),
+});
+
+/** What the join page for one challenge needs: the names, and which details scoring depends on. */
+export const publicChallengeResponseSchema = v.object({
+  shortId: v.string(),
+  spaceTitle: v.string(),
+  challengeId: uuidSchema,
+  challengeTitle: v.string(),
+  /** Derived from its dates, so the join page can send people on to the right place. */
+  status: v.picklist(["upcoming", "active", "finished"]),
+  requiresAge: v.boolean(),
+  requiresGender: v.boolean(),
+});
+
 export const spaceResponseSchema = v.object({
   id: uuidSchema,
   organizerId: uuidSchema,
@@ -148,6 +166,7 @@ export const updateChallengeSchema = v.partial(createChallengeSchema);
 export const challengeResponseSchema = v.object({
   id: uuidSchema,
   spaceId: uuidSchema,
+  shortId: v.string(),
   templateId: uuidSchema,
   title: v.string(),
   startDate: v.date(),
