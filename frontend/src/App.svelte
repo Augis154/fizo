@@ -30,7 +30,6 @@
     space: () => import("./routes/Space.svelte"),
     challenge: () => import("./routes/Challenge.svelte"),
     submitResult: () => import("./routes/SubmitResult.svelte"),
-    challengeResults: () => import("./routes/ChallengeResults.svelte"),
     myDetails: () => import("./routes/Details.svelte"),
     myResults: () => import("./routes/History.svelte"),
   };

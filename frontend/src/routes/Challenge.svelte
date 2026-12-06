@@ -168,7 +168,7 @@
         {m.result_enter()}
       </Link>
     {/if}
-    <Link to={ROUTES.challengeResults} params={{ id }} class={buttonVariants({ variant: "outline", size: "sm" })}>
+    <Link to={ROUTES.myResults} class={buttonVariants({ variant: "outline", size: "sm" })}>
       <HistoryIcon />
       {m.challenge_your_attempts()}
     </Link>

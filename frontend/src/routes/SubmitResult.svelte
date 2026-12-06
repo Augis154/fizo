@@ -9,8 +9,6 @@
   import ResultForm from "$lib/components/forms/ResultForm.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import Link from "$lib/components/layout/Link.svelte";
-  import { buttonVariants } from "$lib/components/ui/button";
   import { goto, ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";
 
@@ -40,15 +38,9 @@
     </p>
   </div>
 
-  <div class="flex flex-wrap gap-2">
-    <Link to={ROUTES.challengeResults} params={{ id }} class={buttonVariants({ variant: "outline" })}>
-      {m.challenge_your_attempts()}
-    </Link>
-  </div>
-
   {@const status = challengeStatus(challenge)}
   {#if status === "active"}
-    <ResultForm challengeId={id} {config} {participant} onsubmitted={() => goto(ROUTES.challengeResults, { id })} />
+    <ResultForm challengeId={id} {config} {participant} onsubmitted={() => goto(ROUTES.myResults)} />
   {:else}
     <Alert>
       <AlertTitle>{status === "upcoming" ? m.challenge_upcoming_title() : m.challenge_finished_title()}</AlertTitle>

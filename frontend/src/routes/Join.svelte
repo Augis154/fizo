@@ -111,9 +111,6 @@
         <div class="space-y-1.5">
           <Label for="join-name">{m.common_name()}</Label>
           <Input id="join-name" class="h-11 text-base" bind:value={name} required maxlength={255} autocomplete="name" />
-          <p class="text-muted-foreground text-xs">
-            {m.join_name_hint()}
-          </p>
         </div>
 
         {#if found.requiresAge || found.requiresGender}
@@ -142,9 +139,9 @@
             {/if}
           </div>
 
-          <p class="text-muted-foreground text-xs">
-            {found.forChallenge ? m.join_challenge_details_hint() : m.join_optional_hint()}
-          </p>
+          {#if !found.forChallenge}
+            <p class="text-muted-foreground text-xs">{m.join_optional_hint()}</p>
+          {/if}
         {/if}
 
         <Button

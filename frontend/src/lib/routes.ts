@@ -42,7 +42,6 @@ export const ROUTES = {
   space: defineRoute("/space", { requires: "participant" }),
   challenge: defineRoute("/challenge/:id", { requires: "participant" }),
   submitResult: defineRoute("/challenge/:id/submit", { requires: "participant" }),
-  challengeResults: defineRoute("/challenge/:id/results", { requires: "participant" }),
   myDetails: defineRoute("/me", { requires: "participant" }),
   myResults: defineRoute("/me/results", { requires: "participant" }),
 };

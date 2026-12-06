@@ -12,7 +12,7 @@
   import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
-  import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import Link from "$lib/components/layout/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
@@ -114,13 +114,29 @@
         </div>
       </div>
 
-      {#each [...group.attempts].reverse() as attempt (attempt.id)}
+      {#each [...group.attempts].reverse() as attempt, index (attempt.id)}
+        {@const previous = group.attempts[group.attempts.length - 2 - index]}
+        {@const change = previous ? attempt.scores.total - previous.scores.total : 0}
         <Card>
           <CardHeader>
-            <CardTitle class="text-base">{formatDateTime(attempt.createdAt)}</CardTitle>
+            <CardTitle class="flex flex-wrap items-center gap-2 text-base">
+              {formatDateTime(attempt.createdAt)}
+              {#if index === 0 && group.attempts.length > 1}
+                <Badge variant="secondary">{m.challenge_latest()}</Badge>
+              {/if}
+            </CardTitle>
+            {#if change !== 0}
+              {@const improved = attempt.scores.lowerIsBetter ? change < 0 : change > 0}
+              {@const amount = attempt.scores.lowerIsBetter
+                ? formatTime(Math.abs(change))
+                : formatNumber(Math.abs(change))}
+              <CardDescription>
+                {improved ? m.challenge_improved_by({ amount }) : m.challenge_down_by({ amount })}
+              </CardDescription>
+            {/if}
           </CardHeader>
           <CardContent>
-            <ScoreBreakdown breakdown={attempt.scores} config={group.config!} />
+            <ScoreBreakdown breakdown={attempt.scores} config={group.config!} previous={previous?.scores} />
           </CardContent>
         </Card>
       {/each}
