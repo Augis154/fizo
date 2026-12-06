@@ -7,17 +7,12 @@
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import { formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
-  import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
   import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
-  import GenderSelect from "$lib/components/GenderSelect.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
-  import { Button } from "$lib/components/ui/button";
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
-  import { Input } from "$lib/components/ui/input";
-  import { Label } from "$lib/components/ui/label";
+  import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import Link from "$lib/components/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
@@ -26,88 +21,51 @@
 
   const stored = session.participant!;
 
-  let name = $state(stored.name);
-  let age = $state<number | null>(stored.age);
-  let gender = $state(stored.gender);
-  let saving = $state(false);
+  const data = (async () => {
+    const [challenges, results] = await Promise.all([
+      api.spaces[":id"].challenges.$get({ param: { id: stored.spaceId } }).then(unwrap),
+      api.participants.me.results.$get().then(unwrap),
+    ]);
 
-  let reloadToken = $state(0);
+    const challengeById = new Map(challenges.map((challenge) => [challenge.id, challenge]));
 
-  const data = $derived.by(() => {
-    reloadToken;
-    return (async () => {
-      const [challenges, results] = await Promise.all([
-        api.spaces[":id"].challenges.$get({ param: { id: stored.spaceId } }).then(unwrap),
-        api.participants.me.results.$get().then(unwrap),
-      ]);
-
-      const challengeById = new Map(challenges.map((challenge) => [challenge.id, challenge]));
-
-      // One template fetch per distinct template, not per challenge, so measurements can be
-      // formatted with their units.
-      const firstChallengeOfTemplate = new Map<string, string>();
-      for (const challenge of challenges) {
-        if (!firstChallengeOfTemplate.has(challenge.templateId)) {
-          firstChallengeOfTemplate.set(challenge.templateId, challenge.id);
-        }
+    // One template fetch per distinct template, not per challenge, so measurements can be
+    // formatted with their units.
+    const firstChallengeOfTemplate = new Map<string, string>();
+    for (const challenge of challenges) {
+      if (!firstChallengeOfTemplate.has(challenge.templateId)) {
+        firstChallengeOfTemplate.set(challenge.templateId, challenge.id);
       }
-
-      const configs = new Map<string, TemplateConfig>(
-        await Promise.all(
-          [...firstChallengeOfTemplate].map(async ([templateId, challengeId]) => {
-            const template = await api.challenges[":id"].template.$get({ param: { id: challengeId } }).then(unwrap);
-            return [templateId, parseTemplateConfig(template.config)] as const;
-          })
-        )
-      );
-
-      // Group a participant's attempts under the challenge they belong to, oldest first inside each
-      // group so progress reads forwards.
-      const groups = [...challengeById.values()]
-        .map((challenge) => ({
-          challenge,
-          config: configs.get(challenge.templateId),
-          attempts: results
-            .filter((result) => result.challengeId === challenge.id)
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
-        }))
-        .filter((group) => group.attempts.length > 0 && group.config)
-        .sort(
-          (a, b) =>
-            new Date(b.attempts[b.attempts.length - 1].createdAt).getTime() -
-            new Date(a.attempts[a.attempts.length - 1].createdAt).getTime()
-        );
-
-      return { groups, totalResults: results.length };
-    })();
-  });
-
-  const save = async (event: SubmitEvent) => {
-    event.preventDefault();
-    if (saving) return;
-    saving = true;
-    try {
-      const updated = await unwrap(
-        await api.participants.me.$patch({ json: { name: name.trim(), age, gender } })
-      );
-      session.setParticipant({
-        id: updated.id,
-        spaceId: updated.spaceId,
-        name: updated.name,
-        age: updated.age,
-        gender: updated.gender,
-      });
-      toast.success(m.history_details_saved());
-      // Scores already stored keep their snapshot; only new results use the updated details.
-      reloadToken += 1;
-    } catch (error) {
-      toast.error(describeError(error, m.history_details_save_failed()));
-    } finally {
-      saving = false;
     }
-  };
 
-  const changed = $derived(name.trim() !== stored.name || age !== stored.age || gender !== stored.gender);
+    const configs = new Map<string, TemplateConfig>(
+      await Promise.all(
+        [...firstChallengeOfTemplate].map(async ([templateId, challengeId]) => {
+          const template = await api.challenges[":id"].template.$get({ param: { id: challengeId } }).then(unwrap);
+          return [templateId, parseTemplateConfig(template.config)] as const;
+        })
+      )
+    );
+
+    // Group a participant's attempts under the challenge they belong to, oldest first inside each
+    // group so progress reads forwards.
+    const groups = [...challengeById.values()]
+      .map((challenge) => ({
+        challenge,
+        config: configs.get(challenge.templateId),
+        attempts: results
+          .filter((result) => result.challengeId === challenge.id)
+          .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+      }))
+      .filter((group) => group.attempts.length > 0 && group.config)
+      .sort(
+        (a, b) =>
+          new Date(b.attempts[b.attempts.length - 1].createdAt).getTime() -
+          new Date(a.attempts[a.attempts.length - 1].createdAt).getTime()
+      );
+
+    return { groups, totalResults: results.length };
+  })();
 </script>
 
 <div class="space-y-1">
@@ -115,43 +73,13 @@
   <p class="text-muted-foreground text-sm">{m.history_subtitle()}</p>
 </div>
 
-<Card>
-  <CardHeader>
-    <CardTitle class="text-base">{m.history_your_details()}</CardTitle>
-    <CardDescription>
-      {m.history_details_hint()}
-    </CardDescription>
-  </CardHeader>
-
-  <CardContent>
-    <form class="space-y-4" onsubmit={save}>
-      <div class="grid gap-4 sm:grid-cols-3">
-        <div class="space-y-1.5">
-          <Label for="me-name">{m.common_name()}</Label>
-          <Input id="me-name" class="h-11 text-base" bind:value={name} required maxlength={255} />
-        </div>
-        <div class="space-y-1.5">
-          <Label for="me-age">{m.common_age()}</Label>
-          <Input id="me-age" type="number" min="1" max="120" inputmode="numeric" class="h-11 text-base" bind:value={age} />
-        </div>
-        <div class="space-y-1.5">
-          <Label for="me-gender">{m.gender_label()}</Label>
-          <GenderSelect id="me-gender" bind:value={gender} />
-        </div>
-      </div>
-
-      <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={saving || !changed || name.trim() === ""}>
-        {saving ? m.common_saving() : m.history_save_details()}
-      </Button>
-    </form>
-  </CardContent>
-</Card>
-
 {#await data}
   <Skeleton class="h-64 w-full" />
 {:then { groups, totalResults }}
   {#if totalResults === 0}
-    {#snippet pick()}<Link to={ROUTES.space} class="underline underline-offset-4">{m.history_pick_open_challenge()}</Link>{/snippet}
+    {#snippet pick()}<Link to={ROUTES.space} class="underline underline-offset-4">
+        {m.history_pick_open_challenge()}
+      </Link>{/snippet}
     <p class="text-muted-foreground text-sm"><Rich text={m.history_empty({ link: slot(0) })} parts={[pick]} /></p>
   {/if}
 
@@ -174,11 +102,13 @@
               {:else}
                 <ArrowDownIcon aria-label={m.history_decreased()} />
               {/if}
-              {m.history_since_first({ amount: latest.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : formatNumber(Math.abs(delta)) })}
+              {m.history_since_first({
+                amount: latest.scores.lowerIsBetter ? formatTime(Math.abs(delta)) : formatNumber(Math.abs(delta)),
+              })}
             </Badge>
           {/if}
           <Link
-            to={ROUTES.leaderboard}
+            to={ROUTES.challenge}
             params={{ id: group.challenge.id }}
             class={buttonVariants({ variant: "ghost", size: "sm" })}
           >

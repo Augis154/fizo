@@ -29,6 +29,7 @@
 
   "nav_challenges": "Iššūkiai",
   "nav_my_results": "Mano rezultatai",
+  "nav_my_details": "Mano duomenys",
   "nav_dashboard": "Valdymas",
   "nav_log_in": "Prisijungti",
   "nav_log_out": "Atsijungti",
@@ -140,15 +141,16 @@
   "status_badge_finished": "Pasibaigė",
 
   "challenge_all": "Visi iššūkiai",
+  "challenge_back": "Atgal į iššūkį",
   "challenge_group_active_hint": "Šiems iššūkiams galite teikti rezultatus.",
   "challenge_group_upcoming_hint": "Rezultatai dar nepriimami.",
   "challenge_group_finished_hint": "Pasibaigę, tačiau reitingai išlieka.",
-  "challenge_view_my_results": "Mano rezultatai",
   "challenge_upcoming_title": "Šis iššūkis dar neprasidėjo",
   "challenge_finished_title": "Šis iššūkis pasibaigė",
   "challenge_closed_text": "Rezultatus galima teikti tik iššūkiui vykstant.",
   "challenge_your_attempts": "Jūsų bandymai",
   "challenge_no_attempts": "Dar nieko nepateikta. Bandymų skaičius neribojamas.",
+  "challenge_submit_another": "Pateikti dar vieną rezultatą",
   "challenge_latest": "Naujausias",
   "challenge_improved_by": "Pagerėjo {amount}, palyginti su ankstesniu bandymu",
   "challenge_down_by": "Suprastėjo {amount}, palyginti su ankstesniu bandymu",
@@ -174,13 +176,15 @@
   "challenge_deleted": "Iššūkis ištrintas",
   "challenge_delete_failed": "Nepavyko ištrinti iššūkio",
 
+  "details_title": "Mano duomenys",
+  "details_subtitle": "Jūsų vardas, amžius ir lytis.",
+  "details_hint": "Pagal amžių ir lytį parenkama vertinimo grupė. Pakeitimai taikomi tik būsimiems rezultatams — jau pateiktų įvertinimai nesikeičia.",
+  "details_save": "Išsaugoti duomenis",
+  "details_saved": "Duomenys išsaugoti",
+  "details_save_failed": "Nepavyko išsaugoti duomenų",
+
   "history_title": "Mano rezultatai",
-  "history_subtitle": "Jūsų duomenys ir visi šioje erdvėje pateikti rezultatai.",
-  "history_your_details": "Jūsų duomenys",
-  "history_details_hint": "Pagal amžių ir lytį parenkama vertinimo grupė. Pakeitimai taikomi tik būsimiems rezultatams — jau pateiktų įvertinimai nesikeičia.",
-  "history_save_details": "Išsaugoti duomenis",
-  "history_details_saved": "Duomenys išsaugoti",
-  "history_details_save_failed": "Nepavyko išsaugoti duomenų",
+  "history_subtitle": "Visi jūsų šioje erdvėje pateikti rezultatai.",
   "history_since_first": "{amount} nuo pirmojo",
   "history_empty": "Dar nieko nepateikta. {link} ir užfiksuokite pirmąjį rezultatą.",
   "history_pick_open_challenge": "Pasirinkite vykstantį iššūkį",
@@ -224,17 +228,16 @@
   "leaderboard_your_position": "Jūsų vieta",
   "leaderboard_position": "{rank} iš {total} · {score}",
   "leaderboard_rankings": "Reitingų lentelė",
-  "leaderboard_everyone": "Visi",
-  "leaderboard_age_from": "Amžius nuo",
-  "leaderboard_age_to": "Amžius iki",
   "leaderboard_first_to_submit": "Pateikite pirmąjį šio iššūkio rezultatą.",
-  "leaderboard_nobody_matches": "Pagal šiuos filtrus nieko nerasta.",
   "leaderboard_participant": "Dalyvis",
   "leaderboard_time": "Laikas",
   "leaderboard_total": "Iš viso",
   "leaderboard_you": "Jūs",
   "leaderboard_ascending": "didėjančiai",
   "leaderboard_descending": "mažėjančiai",
+  "leaderboard_everyone": "Visi",
+  "leaderboard_nobody_matches": "Nieko neatitinka šio filtro.",
+  "leaderboard_rank_by": "Rikiuoti pagal",
   "leaderboard_note": "Rodomas geriausias kiekvieno dalyvio bandymas. Vietos skaičiuojamos tarp atrinktų dalyvių. Norėdami rikiuoti, spauskite stulpelio antraštę.",
   "leaderboard_note_phone": "Pratimų rezultatus rasite atvėrę iššūkį.",
 
@@ -242,14 +245,8 @@
   "score_pts_of": "{points} / {max} tšk.",
   "score_points": [
     {
-      "declarations": [
-        "input count",
-        "input shown",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{shown} taškas",
         "countPlural=few": "{shown} taškai",
@@ -266,14 +263,8 @@
   "score_finish_within": "Norėdami išlaikyti, tilpkite į {time}.",
   "score_points_needed": [
     {
-      "declarations": [
-        "input count",
-        "input shown",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Iš viso reikia surinkti {shown} tašką.",
         "countPlural=few": "Iš viso reikia surinkti {shown} taškus.",
@@ -307,13 +298,8 @@
   "error_template_invalid": "Netinkama šio iššūkio šablono sąranka",
   "error_template_in_use": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Šabloną naudoja {count} iššūkis, todėl jo ištrinti negalima",
         "countPlural=few": "Šabloną naudoja {count} iššūkiai, todėl jo ištrinti negalima",

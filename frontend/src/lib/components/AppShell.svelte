@@ -3,6 +3,7 @@
   import LanguageToggle from "$lib/components/LanguageToggle.svelte";
   import DumbbellIcon from "@lucide/svelte/icons/dumbbell";
   import HistoryIcon from "@lucide/svelte/icons/history";
+  import UserIcon from "@lucide/svelte/icons/user";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogInIcon from "@lucide/svelte/icons/log-in";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
@@ -32,6 +33,7 @@
       ? [
           { to: ROUTES.space, label: m.nav_challenges(), icon: DumbbellIcon },
           { to: ROUTES.myResults, label: m.nav_my_results(), icon: HistoryIcon },
+          { to: ROUTES.myDetails, label: m.nav_my_details(), icon: UserIcon },
         ]
       : user
         ? [{ to: ROUTES.dashboard, label: m.nav_dashboard(), icon: LayoutDashboardIcon }]

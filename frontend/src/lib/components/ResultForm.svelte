@@ -72,7 +72,9 @@
   };
 </script>
 
-{#snippet details()}<Link to={ROUTES.myResults} class="underline underline-offset-4">{m.result_add_details()}</Link>{/snippet}
+{#snippet details()}<Link to={ROUTES.myDetails} class="underline underline-offset-4">
+    {m.result_add_details()}
+  </Link>{/snippet}
 
 <form class="space-y-4" onsubmit={submit}>
   {#if missing.length > 0}

@@ -29,6 +29,7 @@
 
   "nav_challenges": "Challenges",
   "nav_my_results": "My results",
+  "nav_my_details": "My details",
   "nav_dashboard": "Dashboard",
   "nav_log_in": "Log in",
   "nav_log_out": "Log out",
@@ -140,15 +141,16 @@
   "status_badge_finished": "Finished",
 
   "challenge_all": "All challenges",
+  "challenge_back": "Back to challenge",
   "challenge_group_active_hint": "You can submit results for these.",
   "challenge_group_upcoming_hint": "Not open for results yet.",
   "challenge_group_finished_hint": "Closed, but the leaderboards remain.",
-  "challenge_view_my_results": "View my results",
   "challenge_upcoming_title": "This challenge has not started yet",
   "challenge_finished_title": "This challenge has finished",
   "challenge_closed_text": "Results can only be submitted while a challenge is open.",
   "challenge_your_attempts": "Your attempts",
   "challenge_no_attempts": "Nothing submitted yet, and you may submit as many attempts as you like.",
+  "challenge_submit_another": "Submit another result",
   "challenge_latest": "Latest",
   "challenge_improved_by": "Improved by {amount} compared with your previous attempt",
   "challenge_down_by": "Down by {amount} compared with your previous attempt",
@@ -174,13 +176,15 @@
   "challenge_deleted": "Challenge deleted",
   "challenge_delete_failed": "Could not delete the challenge",
 
+  "details_title": "My details",
+  "details_subtitle": "Your name, age and gender.",
+  "details_hint": "Age and gender decide which scoring band applies to you. Changing them affects future results only — results already submitted keep the score they were given.",
+  "details_save": "Save details",
+  "details_saved": "Details saved",
+  "details_save_failed": "Could not save your details",
+
   "history_title": "My results",
-  "history_subtitle": "Your details and every result you have submitted in this space.",
-  "history_your_details": "Your details",
-  "history_details_hint": "Age and gender decide which scoring band applies to you. Changing them affects future results only — results already submitted keep the score they were given.",
-  "history_save_details": "Save details",
-  "history_details_saved": "Details saved",
-  "history_details_save_failed": "Could not save your details",
+  "history_subtitle": "Every result you have submitted in this space.",
   "history_since_first": "{amount} since your first",
   "history_empty": "Nothing submitted yet, so {link} to record your first result.",
   "history_pick_open_challenge": "pick an open challenge",
@@ -224,17 +228,16 @@
   "leaderboard_your_position": "Your position",
   "leaderboard_position": "{rank} of {total} · {score}",
   "leaderboard_rankings": "Rankings",
-  "leaderboard_everyone": "Everyone",
-  "leaderboard_age_from": "Age from",
-  "leaderboard_age_to": "Age to",
   "leaderboard_first_to_submit": "Be the first to submit a result for this challenge.",
-  "leaderboard_nobody_matches": "Nobody matches these filters.",
   "leaderboard_participant": "Participant",
   "leaderboard_time": "Time",
   "leaderboard_total": "Total",
   "leaderboard_you": "You",
   "leaderboard_ascending": "ascending",
   "leaderboard_descending": "descending",
+  "leaderboard_everyone": "Everyone",
+  "leaderboard_nobody_matches": "Nobody matches this filter.",
+  "leaderboard_rank_by": "Rank by",
   "leaderboard_note": "Showing each participant's best attempt. Ranks are within the filtered group. Click a column heading to sort.",
   "leaderboard_note_phone": "Open a challenge to see the per-exercise breakdown.",
 
@@ -242,14 +245,8 @@
   "score_pts_of": "{points} / {max} pts",
   "score_points": [
     {
-      "declarations": [
-        "input count",
-        "input shown",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{shown} point",
         "countPlural=*": "{shown} points"
@@ -264,14 +261,8 @@
   "score_finish_within": "Finish within {time} to pass.",
   "score_points_needed": [
     {
-      "declarations": [
-        "input count",
-        "input shown",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{shown} point needed in total.",
         "countPlural=*": "{shown} points needed in total."
@@ -303,13 +294,8 @@
   "error_template_invalid": "This challenge's template has an invalid configuration",
   "error_template_in_use": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "The template is used by {count} challenge and cannot be deleted",
         "countPlural=*": "The template is used by {count} challenges and cannot be deleted"

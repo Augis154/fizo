@@ -40,13 +40,15 @@ export const ROUTES = {
   join: defineRoute("/join/:shortId"),
   space: defineRoute("/space", { requires: "participant" }),
   challenge: defineRoute("/challenge/:id", { requires: "participant" }),
-  leaderboard: defineRoute("/challenge/:id/board", { requires: "participant" }),
-  myResults: defineRoute("/me", { requires: "participant" }),
+  submitResult: defineRoute("/challenge/:id/submit", { requires: "participant" }),
+  challengeResults: defineRoute("/challenge/:id/results", { requires: "participant" }),
+  myDetails: defineRoute("/me", { requires: "participant" }),
+  myResults: defineRoute("/me/results", { requires: "participant" }),
 };
 
 export type RouteName = keyof typeof ROUTES;
 
-/** Pulls `"id"` out of `"/challenge/:id/board"`, so params are checked at compile time. */
+/** Pulls `"id"` out of `"/challenge/:id/submit"`, so params are checked at compile time. */
 type PathParams<P extends string> = P extends `${string}:${infer Tail}`
   ? Tail extends `${infer Param}/${infer Rest}`
     ? Param | PathParams<Rest>

@@ -28,7 +28,9 @@
     join: () => import("./routes/Join.svelte"),
     space: () => import("./routes/Space.svelte"),
     challenge: () => import("./routes/Challenge.svelte"),
-    leaderboard: () => import("./routes/Leaderboard.svelte"),
+    submitResult: () => import("./routes/SubmitResult.svelte"),
+    challengeResults: () => import("./routes/ChallengeResults.svelte"),
+    myDetails: () => import("./routes/Details.svelte"),
     myResults: () => import("./routes/History.svelte"),
   };
 
@@ -99,7 +101,9 @@
           <AlertTitle>{m.load_page()}</AlertTitle>
           <AlertDescription>
             {m.page_check_connection()}
-            <Button variant="link" class="h-auto p-0" onclick={() => window.location.reload()}>{m.page_reload()}</Button>
+            <Button variant="link" class="h-auto p-0" onclick={() => window.location.reload()}>
+              {m.page_reload()}
+            </Button>
           </AlertDescription>
         </Alert>
       {/await}
