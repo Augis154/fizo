@@ -60,7 +60,7 @@ app.get(
         title: "Fizo API",
         version: "1.0.0",
       },
-      servers: [{ url: process.env.BACKEND_URL ?? "http://localhost:3000", description: "Backend" }],
+      servers: [{ url: process.env.VITE_BACKEND_URL ?? "http://localhost:3000", description: "Backend" }],
       components: {
         securitySchemes: {
           bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },

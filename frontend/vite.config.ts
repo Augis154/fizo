@@ -9,10 +9,9 @@ import { paraglideOptions } from "./i18n.config.ts";
 export default defineConfig({
   plugins: [paraglideVitePlugin(paraglideOptions), tailwindcss(), svelte()],
   envDir: "..",
-  envPrefix: "BACKEND_",
   server: {
     // `bun run dev:host`: listen on the local network. Other devices cannot reach the API on
-    // "localhost", so there BACKEND_URL is "/api" and this server forwards it to the backend.
+    // "localhost", so there VITE_BACKEND_URL is "/api" and this server forwards it to the backend.
     host: Boolean(process.env.DEV_HOST),
     proxy: {
       "/api": {

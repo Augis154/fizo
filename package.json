@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "bun --parallel --filter '*' dev",
-    "dev:host": "DEV_HOST=1 BACKEND_URL=/api bun run dev",
+    "dev:host": "DEV_HOST=1 VITE_BACKEND_URL=/api bun run dev",
     "build": "bun --filter '*' build",
     "start": "bun --parallel --filter '*' start",
     "db:push": "bun --filter backend db:push",

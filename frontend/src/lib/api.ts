@@ -7,7 +7,7 @@ import { session, type Session } from "./session.svelte";
 import type { ApiErrorCode, ApiErrorParams } from "shared";
 import { RequestError } from "$lib/errors";
 
-const BACKEND_URL = import.meta.env.BACKEND_URL ?? "http://localhost:3000";
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000";
 
 /** Access tokens last 15 minutes, so an expired one is the normal case, not an error. */
 const REFRESH_PATH = "/auth/refresh";

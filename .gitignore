@@ -2,6 +2,9 @@
 node_modules/
 
 .env
+# per-environment secrets for deploy.sh; only the .example files are committed
+.env.prod
+.env.sta
 
 dist/
 .wrangler/
