@@ -2,7 +2,7 @@
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import type { Snippet } from "svelte";
 
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
   import type { ParamsOf, Route } from "$lib/routes";
   import { cn } from "$lib/utils";

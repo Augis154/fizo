@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
   import { formatDateTime, formatNumber } from "$lib/format";
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
@@ -9,12 +9,12 @@
   import { formatTime, parseTemplateConfig, type TemplateConfig } from "shared";
 
   import { api, unwrap } from "$lib/api";
-  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
   import { ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";

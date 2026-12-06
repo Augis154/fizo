@@ -4,32 +4,48 @@
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { toast } from "svelte-sonner";
 
-  import { api, unwrap } from "$lib/api";
+  import { unwrap, type JsonResponse } from "$lib/api";
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
 
   type Props = {
     open: boolean;
-    space: { id: string; title: string } | null;
+    title: string;
+    /** What goes with it; "It cannot be undone." is added. */
+    description: string;
+    deleteLabel: string;
+    deletedMessage: string;
+    failedMessage: string;
+    /** Sends the delete request; null while there is nothing to delete. */
+    request: (() => Promise<JsonResponse>) | null;
     ondeleted: () => void;
   };
 
-  let { open = $bindable(), space, ondeleted }: Props = $props();
+  let {
+    open = $bindable(),
+    title,
+    description,
+    deleteLabel,
+    deletedMessage,
+    failedMessage,
+    request,
+    ondeleted,
+  }: Props = $props();
 
   let deleting = $state(false);
 
   const remove = async () => {
-    if (deleting || !space) return;
+    if (deleting || !request) return;
     deleting = true;
     try {
-      const res = await api.spaces[":id"].$delete({ param: { id: space.id } });
+      const res = await request();
       // Success is an empty 204, so there is a body to unwrap only when it failed.
       if (!res.ok) await unwrap(res);
-      toast.success(m.space_deleted());
+      toast.success(deletedMessage);
       open = false;
       ondeleted();
     } catch (error) {
-      toast.error(describeError(error, m.space_delete_failed()));
+      toast.error(describeError(error, failedMessage));
     } finally {
       deleting = false;
     }
@@ -40,9 +56,9 @@
   <Dialog.Content>
     <Dialog.Header>
       <!-- Padded clear of the close button, and a long name may break. -->
-      <Dialog.Title class="pr-8 wrap-anywhere">{m.space_delete_title({ title: space?.title ?? "" })}</Dialog.Title>
+      <Dialog.Title class="pr-8 wrap-anywhere">{title}</Dialog.Title>
       <Dialog.Description>
-        {m.space_delete_description()}
+        {description}
         {m.common_cannot_be_undone()}
       </Dialog.Description>
     </Dialog.Header>
@@ -50,7 +66,7 @@
       <Button variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
       <Button variant="destructive" disabled={deleting} onclick={remove}>
         <Trash2Icon />
-        {deleting ? m.common_deleting() : m.space_delete()}
+        {deleting ? m.common_deleting() : deleteLabel}
       </Button>
     </Dialog.Footer>
   </Dialog.Content>

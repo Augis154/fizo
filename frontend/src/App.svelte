@@ -1,11 +1,11 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
   import type { Component } from "svelte";
   import { ModeWatcher } from "mode-watcher";
 
-  import AppShell from "$lib/components/AppShell.svelte";
+  import AppShell from "$lib/components/layout/AppShell.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import { Skeleton } from "$lib/components/ui/skeleton";

@@ -5,11 +5,11 @@
 
   import { api, unwrap } from "$lib/api";
   import { challengeStatus, formatChallengePeriod } from "$lib/challenge-status";
-  import BackLink from "$lib/components/BackLink.svelte";
-  import ResultForm from "$lib/components/ResultForm.svelte";
+  import BackLink from "$lib/components/layout/BackLink.svelte";
+  import ResultForm from "$lib/components/forms/ResultForm.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
   import { goto, ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";

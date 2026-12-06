@@ -3,23 +3,23 @@
   import { describeError } from "$lib/errors";
   import { formatDate } from "$lib/format";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
-  import CopyIcon from "@lucide/svelte/icons/copy";
+  import ShareIcon from "@lucide/svelte/icons/share-2";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
-  import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { api, unwrap } from "$lib/api";
-  import { copyLink } from "$lib/copy";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
-  import BackLink from "$lib/components/BackLink.svelte";
-  import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
-  import DeleteSpaceDialog from "$lib/components/DeleteSpaceDialog.svelte";
-  import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
-  import Link from "$lib/components/Link.svelte";
-  import SpaceTitle from "$lib/components/SpaceTitle.svelte";
+  import BackLink from "$lib/components/layout/BackLink.svelte";
+  import ShareDialog from "$lib/components/dialogs/ShareDialog.svelte";
+  import ChallengeDialog from "$lib/components/dialogs/ChallengeDialog.svelte";
+  import DeleteSpaceDialog from "$lib/components/dialogs/DeleteSpaceDialog.svelte";
+  import { GENDER_LABELS } from "$lib/components/forms/GenderSelect.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
+  import SpaceDialog from "$lib/components/dialogs/SpaceDialog.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
-  import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/ui/table";
   import { goto, href, ROUTES } from "$lib/routes";
@@ -54,6 +54,8 @@
   // The space the delete dialog is about, set when it opens.
   let selected = $state<{ id: string; title: string } | null>(null);
   let deleteOpen = $state(false);
+  let shareOpen = $state(false);
+  let editOpen = $state(false);
 
   /** The full address, since this is what the organiser sends to participants. */
   const joinLink = (shortId: string) => `${window.location.origin}${href(ROUTES.join, { shortId })}`;
@@ -66,34 +68,21 @@
   <Skeleton class="h-32 w-full" />
 {:then found}
   <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-    <div class="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
-      <SpaceTitle spaceId={id} bind:title={() => renamed ?? found.title, (value) => (renamed = value)} />
+    <div class="min-w-0 space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight break-words">{renamed ?? found.title}</h1>
       <p class="text-muted-foreground text-sm">{m.dashboard_created_on({ date: formatDate(found.createdAt) })}</p>
     </div>
-    <Button
-      variant="destructive"
-      size="sm"
-      onclick={() => ((selected = { id, title: renamed ?? found.title }), (deleteOpen = true))}
-    >
-      <Trash2Icon />
-      {m.space_delete()}
-    </Button>
-  </div>
-
-  <Card>
-    <CardHeader>
-      <CardTitle class="text-base">{m.space_join_link()}</CardTitle>
-    </CardHeader>
-    <CardContent class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <code class="bg-muted block min-w-0 flex-1 rounded-md px-2 py-1.5 text-sm break-all select-all">
-        {joinLink(found.shortId)}
-      </code>
-      <Button variant="outline" size="sm" onclick={() => copyLink(joinLink(found.shortId))}>
-        <CopyIcon />
-        {m.common_copy()}
+    <div class="flex flex-wrap gap-2 sm:shrink-0">
+      <Button variant="outline" size="sm" onclick={() => (shareOpen = true)}>
+        <ShareIcon />
+        {m.common_share()}
       </Button>
-    </CardContent>
-  </Card>
+      <Button variant="outline" size="sm" onclick={() => (editOpen = true)}>
+        <PencilIcon />
+        {m.common_edit()}
+      </Button>
+    </div>
+  </div>
 
   <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -194,6 +183,15 @@
       </Alert>
     {/await}
   </section>
+
+  <SpaceDialog
+    bind:open={editOpen}
+    space={{ id, title: renamed ?? found.title }}
+    onsaved={(value) => (renamed = value)}
+    ondelete={() => ((selected = { id, title: renamed ?? found.title }), (deleteOpen = true))}
+  />
+
+  <ShareDialog bind:open={shareOpen} title={m.space_join_link()} link={joinLink(found.shortId)} />
 {:catch error}
   <Alert variant="destructive">
     <AlertTitle>{m.load_space()}</AlertTitle>

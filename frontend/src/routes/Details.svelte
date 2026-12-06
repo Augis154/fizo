@@ -4,7 +4,7 @@
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
-  import GenderSelect from "$lib/components/GenderSelect.svelte";
+  import GenderSelect from "$lib/components/forms/GenderSelect.svelte";
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader } from "$lib/components/ui/card";
   import { Input } from "$lib/components/ui/input";

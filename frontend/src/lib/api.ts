@@ -87,7 +87,7 @@ type SuccessApi = PickResponseByStatusCode<ApiType, 200 | 201 | 204>;
 // leaks in through the workspace's @types/bun.
 export const api = hc<SuccessApi>(BACKEND_URL, { fetch: authFetch as typeof fetch });
 
-type JsonResponse = { ok: boolean; status: number; json: () => Promise<unknown> };
+export type JsonResponse = { ok: boolean; status: number; json: () => Promise<unknown> };
 
 /**
  * The body type of a response. Written as a distributive conditional so that a route answering

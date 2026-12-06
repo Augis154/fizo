@@ -6,13 +6,13 @@
 
   import { api, unwrap } from "$lib/api";
   import { challengeStatus, formatChallengePeriod } from "$lib/challenge-status";
-  import BackLink from "$lib/components/BackLink.svelte";
-  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import BackLink from "$lib/components/layout/BackLink.svelte";
+  import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { buttonVariants } from "$lib/components/ui/button";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import { ROUTES } from "$lib/routes";

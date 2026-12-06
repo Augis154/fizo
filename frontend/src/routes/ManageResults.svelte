@@ -2,20 +2,19 @@
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
   import { formatDateTime } from "$lib/format";
-  import CopyIcon from "@lucide/svelte/icons/copy";
   import PencilIcon from "@lucide/svelte/icons/pencil";
-  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import ShareIcon from "@lucide/svelte/icons/share-2";
   import { parseTemplateConfig, scoredBeforeTemplateChange, type ParticipantGender, type RawMetrics } from "shared";
 
   import { api, unwrap } from "$lib/api";
-  import { copyLink } from "$lib/copy";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES } from "$lib/challenge-status";
-  import BackLink from "$lib/components/BackLink.svelte";
-  import ChallengeDialog from "$lib/components/ChallengeDialog.svelte";
-  import DeleteChallengeDialog from "$lib/components/DeleteChallengeDialog.svelte";
-  import DeleteResultDialog from "$lib/components/DeleteResultDialog.svelte";
-  import EditResultDialog from "$lib/components/EditResultDialog.svelte";
-  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import BackLink from "$lib/components/layout/BackLink.svelte";
+  import ShareDialog from "$lib/components/dialogs/ShareDialog.svelte";
+  import ChallengeDialog from "$lib/components/dialogs/ChallengeDialog.svelte";
+  import DeleteChallengeDialog from "$lib/components/dialogs/DeleteChallengeDialog.svelte";
+  import DeleteResultDialog from "$lib/components/dialogs/DeleteResultDialog.svelte";
+  import EditResultDialog from "$lib/components/dialogs/EditResultDialog.svelte";
+  import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
@@ -49,6 +48,7 @@
   });
   let challengeEditOpen = $state(false);
   let challengeDeleteOpen = $state(false);
+  let shareOpen = $state(false);
 
   // Every attempt rather than each participant's best, since any one of them may be the wrong one.
   const results = $derived.by(() => {
@@ -69,6 +69,7 @@
     rawMetrics: RawMetrics;
   } | null>(null);
   let editOpen = $state(false);
+  let editOutdated = $state(false);
 
   const deleted = () => {
     // Deleting the only result on a later page would otherwise leave that page empty.
@@ -93,32 +94,27 @@
       </p>
     </div>
     <div class="flex flex-wrap gap-2 sm:shrink-0">
+      <Button variant="outline" size="sm" onclick={() => (shareOpen = true)}>
+        <ShareIcon />
+        {m.common_share()}
+      </Button>
       <Button variant="outline" size="sm" onclick={() => (challengeEditOpen = true)}>
         <PencilIcon />
-        {m.challenge_edit()}
-      </Button>
-      <Button variant="destructive" size="sm" onclick={() => (challengeDeleteOpen = true)}>
-        <Trash2Icon />
-        {m.challenge_delete()}
+        {m.common_edit()}
       </Button>
     </div>
   </div>
 
   {@const link = `${window.location.origin}${href(ROUTES.joinChallenge, { shortId: space.shortId, challenge: challenge.shortId })}`}
-  <Card>
-    <CardHeader>
-      <CardTitle class="text-base">{m.challenge_link()}</CardTitle>
-    </CardHeader>
-    <CardContent class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <code class="bg-muted block min-w-0 flex-1 rounded-md px-2 py-1.5 text-sm break-all select-all">{link}</code>
-      <Button variant="outline" size="sm" onclick={() => copyLink(link)}>
-        <CopyIcon />
-        {m.common_copy()}
-      </Button>
-    </CardContent>
-  </Card>
+  <ShareDialog bind:open={shareOpen} title={m.challenge_link()} {link} />
 
-  <ChallengeDialog bind:open={challengeEditOpen} spaceId={id} challenge={current} onsaved={(next) => (saved = next)} />
+  <ChallengeDialog
+    bind:open={challengeEditOpen}
+    spaceId={id}
+    challenge={current}
+    onsaved={(next) => (saved = next)}
+    ondelete={() => (challengeDeleteOpen = true)}
+  />
   <DeleteChallengeDialog
     bind:open={challengeDeleteOpen}
     challenge={current}
@@ -126,7 +122,14 @@
   />
 
   <!-- Outside the results `{#await}`, so reloading does not tear it down while it is closing. -->
-  <EditResultDialog bind:open={editOpen} result={editing} {config} onsaved={() => (reloadToken += 1)} />
+  <EditResultDialog
+    bind:open={editOpen}
+    result={editing}
+    {config}
+    outdated={editOutdated}
+    onsaved={() => (reloadToken += 1)}
+    ondelete={() => (deleteOpen = true)}
+  />
 
   <section class="space-y-3">
     <h2 class="text-lg font-medium">
@@ -155,26 +158,23 @@
               <CardDescription>{formatDateTime(result.createdAt)}</CardDescription>
             </div>
             <div class="flex gap-2">
-              {#if !outdated}
-                <Button variant="outline" size="sm" onclick={() => ((editing = result), (editOpen = true))}>
-                  <PencilIcon />
-                  {m.common_edit()}
-                </Button>
-              {/if}
               <Button
-                variant="destructive"
+                variant="outline"
                 size="sm"
-                onclick={() => ((selected = result), (shown = items.length), (deleteOpen = true))}
+                onclick={() => (
+                  (editing = result),
+                  (selected = result),
+                  (shown = items.length),
+                  (editOutdated = outdated),
+                  (editOpen = true)
+                )}
               >
-                <Trash2Icon />
-                {m.common_delete()}
+                <PencilIcon />
+                {m.common_edit()}
               </Button>
             </div>
           </CardHeader>
           <CardContent class="space-y-3">
-            {#if outdated}
-              <p class="text-muted-foreground text-xs">{m.result_template_changed()}</p>
-            {/if}
             <ScoreBreakdown breakdown={result.scores} {config} />
           </CardContent>
         </Card>

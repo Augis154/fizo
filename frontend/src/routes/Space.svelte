@@ -1,11 +1,11 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
   import { api, unwrap } from "$lib/api";
   import { challengeStatus, formatChallengePeriod, STATUS_BADGES, STATUS_LABELS } from "$lib/challenge-status";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";

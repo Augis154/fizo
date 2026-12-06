@@ -1,15 +1,15 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
   import { missingScorableFields, scoreResult, type RawMetrics, type TemplateConfig } from "shared";
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
-  import ExerciseField from "$lib/components/ExerciseField.svelte";
-  import Link from "$lib/components/Link.svelte";
-  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import ExerciseField from "$lib/components/forms/ExerciseField.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
+  import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { ROUTES } from "$lib/routes";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
@@ -76,7 +76,7 @@
     {m.result_add_details()}
   </Link>{/snippet}
 
-<form class="space-y-4" onsubmit={submit}>
+<form class="fill-height flex flex-1 flex-col gap-4" onsubmit={submit}>
   {#if missing.length > 0}
     <Alert variant="destructive">
       <AlertTitle>{missingCopy.title}</AlertTitle>
@@ -103,7 +103,7 @@
   <!-- Pinned to the bottom so the running score and submit stay reachable on a phone. It covers
        whatever is behind it, so it is kept short and opaque: on a small screen the button label
        says how much is left instead of listing it underneath. -->
-  <Card class="sticky bottom-2 gap-0 py-0 shadow-lg sm:bottom-4">
+  <Card class="sticky bottom-2 mt-auto gap-0 py-0 shadow-lg sm:bottom-4">
     <CardContent class="space-y-2 py-3">
       <ScoreBreakdown {breakdown} {config} compact showVerdict={started} />
       <Button type="submit" size="lg" class="h-11 w-full sm:w-auto" disabled={submitting || incomplete.length > 0}>

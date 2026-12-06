@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
-  import LanguageToggle from "$lib/components/LanguageToggle.svelte";
+  import LanguageToggle from "$lib/components/layout/LanguageToggle.svelte";
   import DumbbellIcon from "@lucide/svelte/icons/dumbbell";
   import HistoryIcon from "@lucide/svelte/icons/history";
   import UserIcon from "@lucide/svelte/icons/user";
@@ -12,8 +12,8 @@
   import type { Snippet } from "svelte";
 
   import { signOut } from "$lib/api";
-  import Link from "$lib/components/Link.svelte";
-  import ThemeToggle from "$lib/components/ThemeToggle.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
+  import ThemeToggle from "$lib/components/layout/ThemeToggle.svelte";
   import { Button, buttonVariants } from "$lib/components/ui/button";
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
   import { goto, ROUTES } from "$lib/routes";
@@ -58,7 +58,7 @@
   {/each}
 {/snippet}
 
-<div class="bg-background text-foreground min-h-screen">
+<div class="bg-background text-foreground flex min-h-dvh flex-col">
   <header class="bg-card/50 border-b">
     <div class="mx-auto flex max-w-3xl items-center gap-x-4 px-4 py-3">
       <Link to={ROUTES.home} class="font-semibold tracking-tight">Fizo</Link>
@@ -122,7 +122,10 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-3xl space-y-6 px-4 py-6">
+  <!-- A page with a `fill-height` child lets it take the remaining screen height, so a bar can sit at the bottom without extra scrolling. -->
+  <main
+    class="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 [&:has(.fill-height)]:flex [&:has(.fill-height)]:flex-col [&:has(.fill-height)>a]:self-start"
+  >
     {@render children()}
   </main>
 </div>

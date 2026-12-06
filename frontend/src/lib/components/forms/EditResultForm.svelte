@@ -5,8 +5,8 @@
   import { toast } from "svelte-sonner";
 
   import { api, unwrap } from "$lib/api";
-  import ExerciseField from "$lib/components/ExerciseField.svelte";
-  import ScoreBreakdown from "$lib/components/ScoreBreakdown.svelte";
+  import ExerciseField from "$lib/components/forms/ExerciseField.svelte";
+  import ScoreBreakdown from "$lib/components/display/ScoreBreakdown.svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
 

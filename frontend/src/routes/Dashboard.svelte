@@ -6,8 +6,8 @@
   import PlusIcon from "@lucide/svelte/icons/plus";
 
   import { api, unwrap } from "$lib/api";
-  import Link from "$lib/components/Link.svelte";
-  import CreateSpaceDialog from "$lib/components/CreateSpaceDialog.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
+  import SpaceDialog from "$lib/components/dialogs/SpaceDialog.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
@@ -98,4 +98,4 @@
   {/await}
 </section>
 
-<CreateSpaceDialog bind:open={createOpen} oncreated={reload} />
+<SpaceDialog bind:open={createOpen} onsaved={reload} />

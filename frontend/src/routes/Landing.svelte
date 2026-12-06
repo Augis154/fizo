@@ -1,8 +1,8 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { Button, buttonVariants } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Input } from "$lib/components/ui/input";

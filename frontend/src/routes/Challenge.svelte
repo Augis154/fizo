@@ -10,8 +10,8 @@
   import PlusIcon from "@lucide/svelte/icons/plus";
   import { api, unwrap } from "$lib/api";
   import { challengeStatus } from "$lib/challenge-status";
-  import { GENDER_LABELS } from "$lib/components/GenderSelect.svelte";
-  import BackLink from "$lib/components/BackLink.svelte";
+  import { GENDER_LABELS } from "$lib/components/forms/GenderSelect.svelte";
+  import BackLink from "$lib/components/layout/BackLink.svelte";
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button, buttonVariants } from "$lib/components/ui/button";
@@ -20,7 +20,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger } from "$lib/components/ui/select";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/ui/table";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";
 

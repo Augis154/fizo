@@ -1,12 +1,12 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
-  import Rich from "$lib/components/Rich.svelte";
+  import Rich from "$lib/components/display/Rich.svelte";
   import { slot } from "$lib/rich";
   import { toast } from "svelte-sonner";
 
   import { api, signIn, unwrap } from "$lib/api";
-  import Link from "$lib/components/Link.svelte";
+  import Link from "$lib/components/layout/Link.svelte";
   import { Button } from "$lib/components/ui/button";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Input } from "$lib/components/ui/input";
