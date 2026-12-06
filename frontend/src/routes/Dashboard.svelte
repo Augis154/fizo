@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages";
   import { describeError } from "$lib/errors";
-  import { formatDate } from "$lib/format";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import PlusIcon from "@lucide/svelte/icons/plus";
 
@@ -11,7 +10,7 @@
   import { Alert, AlertDescription, AlertTitle } from "$lib/components/ui/alert";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
-  import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "$lib/components/ui/card";
+  import { Card, CardAction, CardHeader, CardTitle } from "$lib/components/ui/card";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { ROUTES } from "$lib/routes";
 
@@ -80,7 +79,6 @@
         <Card class="group-hover:bg-muted/50 transition-colors">
           <CardHeader>
             <CardTitle>{space.title}</CardTitle>
-            <CardDescription>{m.dashboard_created_on({ date: formatDate(space.createdAt) })}</CardDescription>
             <CardAction class="self-center">
               <ChevronRightIcon class="text-muted-foreground size-4 transition-transform group-hover:translate-x-1" />
             </CardAction>

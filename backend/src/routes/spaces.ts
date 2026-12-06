@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenges, participants, spaces } from "../db";
-import { and, eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull } from "drizzle-orm/sql/expressions/conditions";
 import {
   idParamSchema,
   spaceShortIdParamSchema,
@@ -60,7 +60,7 @@ const routes = new Hono()
     }),
     requireAdmin,
     async (c) => {
-      return c.json(await db.select().from(spaces), 200);
+      return c.json(await db.select().from(spaces).where(isNull(spaces.deletedAt)), 200);
     }
   )
   .post(
@@ -123,7 +123,10 @@ const routes = new Hono()
       const spaceId = c.req.valid("param").id;
       await assertSpaceAccess(spaceId, c.var.caller);
 
-      const [space] = await db.select().from(spaces).where(eq(spaces.id, spaceId));
+      const [space] = await db
+        .select()
+        .from(spaces)
+        .where(and(eq(spaces.id, spaceId), isNull(spaces.deletedAt)));
       if (!space) {
         throw new ApiError(404, "space_not_found");
       }
@@ -183,7 +186,7 @@ const routes = new Hono()
     validator("param", idParamSchema),
     async (c) => {
       const space = await loadOwnedSpace(c.req.valid("param").id, c.var.organizer);
-      await db.delete(spaces).where(eq(spaces.id, space.id));
+      await db.update(spaces).set({ deletedAt: new Date() }).where(eq(spaces.id, space.id));
       return c.body(null, 204);
     }
   )
@@ -214,7 +217,10 @@ const routes = new Hono()
       const spaceId = c.req.valid("param").id;
       await assertSpaceAccess(spaceId, c.var.caller);
 
-      const spaceChallenges = await db.select().from(challenges).where(eq(challenges.spaceId, spaceId));
+      const spaceChallenges = await db
+        .select()
+        .from(challenges)
+        .where(and(eq(challenges.spaceId, spaceId), isNull(challenges.deletedAt)));
       return c.json(spaceChallenges, 200);
     }
   )
@@ -315,7 +321,7 @@ const routes = new Hono()
       const [space] = await db
         .select({ shortId: spaces.shortId, title: spaces.title })
         .from(spaces)
-        .where(eq(spaces.shortId, c.req.valid("param").shortId));
+        .where(and(eq(spaces.shortId, c.req.valid("param").shortId), isNull(spaces.deletedAt)));
       if (!space) {
         throw new ApiError(404, "space_not_found");
       }
@@ -342,14 +348,17 @@ const routes = new Hono()
     validator("param", joinChallengeParamSchema),
     async (c) => {
       const { shortId, challenge: code } = c.req.valid("param");
-      const [space] = await db.select().from(spaces).where(eq(spaces.shortId, shortId));
+      const [space] = await db
+        .select()
+        .from(spaces)
+        .where(and(eq(spaces.shortId, shortId), isNull(spaces.deletedAt)));
       if (!space) {
         throw new ApiError(404, "space_not_found");
       }
       const [challenge] = await db
         .select()
         .from(challenges)
-        .where(and(eq(challenges.shortId, code), eq(challenges.spaceId, space.id)));
+        .where(and(eq(challenges.shortId, code), eq(challenges.spaceId, space.id), isNull(challenges.deletedAt)));
       if (!challenge) {
         throw new ApiError(404, "challenge_not_found");
       }
@@ -407,7 +416,7 @@ const routes = new Hono()
       const [space] = await db
         .select()
         .from(spaces)
-        .where(eq(spaces.shortId, c.req.valid("param").shortId));
+        .where(and(eq(spaces.shortId, c.req.valid("param").shortId), isNull(spaces.deletedAt)));
       if (!space) {
         throw new ApiError(404, "space_not_found");
       }

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { isNull } from "drizzle-orm/sql/expressions/conditions";
 import { pgEnum, snakeCase, uniqueIndex } from "drizzle-orm/pg-core";
 import { uuid, varchar, text, boolean, timestamp, jsonb, integer, numeric } from "drizzle-orm/pg-core";
 
@@ -7,18 +8,28 @@ import type { RawMetrics, ScoreBreakdown, TemplateConfig } from "shared";
 
 const table = snakeCase.table;
 
+// Records are never removed by the API: deleting sets this, and every query skips those rows.
+const deletedAt = () => timestamp({ withTimezone: true });
+
+
 export const gender = pgEnum("gender", ["male", "female", "other"]);
 
 export const userRole = pgEnum("user_role", ["organizer", "admin"]);
 
-export const users = table("user", {
-  id: uuid().defaultRandom().primaryKey(),
-  email: varchar({ length: 255 }).notNull().unique(),
-  passwordHash: text().notNull(),
-  name: varchar({ length: 255 }).notNull(),
-  role: userRole().default("organizer").notNull(),
-  createdAt: timestamp().defaultNow().notNull(),
-});
+export const users = table(
+  "user",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    email: varchar({ length: 255 }).notNull(),
+    passwordHash: text().notNull(),
+    name: varchar({ length: 255 }).notNull(),
+    role: userRole().default("organizer").notNull(),
+    createdAt: timestamp().defaultNow().notNull(),
+    deletedAt: deletedAt(),
+  },
+  // Only live accounts hold their email, so it can be registered again after the account is deleted.
+  (t) => [uniqueIndex("user_email_unique").on(t.email).where(isNull(t.deletedAt))]
+);
 
 export const templates = table("template", {
   id: uuid().defaultRandom().primaryKey(),
@@ -30,6 +41,7 @@ export const templates = table("template", {
   // When the exercises or scoring rules last changed; results scored before then are frozen.
   configChangedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp().defaultNow().notNull(),
+  deletedAt: deletedAt(),
 });
 
 export const spaces = table("space", {
@@ -40,6 +52,7 @@ export const spaces = table("space", {
   shortId: varchar({ length: 32 }).notNull().unique().$defaultFn(newSpaceShortId),
   title: varchar({ length: 255 }).notNull(),
   createdAt: timestamp().defaultNow().notNull(),
+  deletedAt: deletedAt(),
 });
 
 export const challenges = table(
@@ -58,6 +71,7 @@ export const challenges = table(
     startDate: timestamp({ withTimezone: true }).notNull(),
     endDate: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp().defaultNow().notNull(),
+    deletedAt: deletedAt(),
   },
   (t) => [uniqueIndex("challenge_space_short_id_unique").on(t.spaceId, t.shortId)]
 );
@@ -105,4 +119,5 @@ export const challenge_results = table("challenge_result", {
     .defaultNow()
     .$onUpdateFn(() => new Date())
     .notNull(),
+  deletedAt: deletedAt(),
 });

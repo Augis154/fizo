@@ -9,7 +9,6 @@
   "common_link_copied": "Link copied",
   "common_link_copy_failed": "Could not copy the link",
   "common_edit": "Edit",
-  "common_delete": "Delete",
   "common_share": "Share",
   "common_close": "Close",
   "common_create": "Create",
@@ -116,7 +115,6 @@
   "dashboard_role_organiser": "Organiser",
   "dashboard_your_spaces": "Your spaces",
   "dashboard_new_space": "New space",
-  "dashboard_created_on": "Created {date}",
   "dashboard_no_spaces": "You have no spaces yet.",
 
   "space_created": "Space created",

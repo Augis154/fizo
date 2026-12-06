@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { sign, verify } from "hono/jwt";
 import { nanoid } from "nanoid";
-import { eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull } from "drizzle-orm/sql/expressions/conditions";
 
 import db, { challenges, participants, refreshTokens, spaces, templates, users } from "./db";
 import { ApiError } from "./errors";
@@ -60,7 +60,10 @@ export const rotateRefreshToken = async (token: string) => {
   }
 
   if (stored.userId) {
-    const [user] = await db.select().from(users).where(eq(users.id, stored.userId));
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, stored.userId), isNull(users.deletedAt)));
     if (!user) {
       throw invalid;
     }
@@ -70,7 +73,8 @@ export const rotateRefreshToken = async (token: string) => {
   const [participant] = await db
     .select({ id: participants.id, spaceId: participants.spaceId })
     .from(participants)
-    .where(eq(participants.id, stored.participantId!));
+    .innerJoin(spaces, eq(spaces.id, participants.spaceId))
+    .where(and(eq(participants.id, stored.participantId!), isNull(spaces.deletedAt)));
   if (!participant) {
     throw invalid;
   }
@@ -141,7 +145,10 @@ export const requireSpaceMember = createMiddleware<MemberEnv>(async (c, next) =>
 // Ownership helpers: admins pass every ownership check.
 
 export const loadOwnedSpace = async (spaceId: string, organizer: Organizer) => {
-  const [space] = await db.select().from(spaces).where(eq(spaces.id, spaceId));
+  const [space] = await db
+    .select()
+    .from(spaces)
+    .where(and(eq(spaces.id, spaceId), isNull(spaces.deletedAt)));
   if (!space) {
     throw new ApiError(404, "space_not_found");
   }
@@ -152,7 +159,10 @@ export const loadOwnedSpace = async (spaceId: string, organizer: Organizer) => {
 };
 
 export const loadVisibleTemplate = async (templateId: string, organizer: Organizer) => {
-  const [template] = await db.select().from(templates).where(eq(templates.id, templateId));
+  const [template] = await db
+    .select()
+    .from(templates)
+    .where(and(eq(templates.id, templateId), isNull(templates.deletedAt)));
   if (!template || (!organizer.isAdmin && !template.isPublic && template.creatorId !== organizer.userId)) {
     throw new ApiError(404, "template_not_found");
   }
@@ -172,13 +182,24 @@ export const assertSpaceAccess = async (spaceId: string, caller: Caller) => {
     if (caller.participant.spaceId !== spaceId) {
       throw new ApiError(403, "not_space_participant");
     }
+    // The space may have been deleted since the participant's token was issued.
+    const [space] = await db
+      .select({ id: spaces.id })
+      .from(spaces)
+      .where(and(eq(spaces.id, spaceId), isNull(spaces.deletedAt)));
+    if (!space) {
+      throw new ApiError(404, "space_not_found");
+    }
     return;
   }
   await loadOwnedSpace(spaceId, caller);
 };
 
 export const loadChallengeForCaller = async (challengeId: string, caller: Caller) => {
-  const [challenge] = await db.select().from(challenges).where(eq(challenges.id, challengeId));
+  const [challenge] = await db
+    .select()
+    .from(challenges)
+    .where(and(eq(challenges.id, challengeId), isNull(challenges.deletedAt)));
   if (!challenge) {
     throw new ApiError(404, "challenge_not_found");
   }

@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenges, templates } from "../db";
-import { eq, or } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull, or } from "drizzle-orm/sql/expressions/conditions";
 import { count } from "drizzle-orm/sql/functions/aggregate";
 import {
   idParamSchema,
@@ -43,7 +43,12 @@ const routes = new Hono()
       const visibleTemplates = await db
         .select()
         .from(templates)
-        .where(isAdmin ? undefined : or(eq(templates.isPublic, true), eq(templates.creatorId, userId)));
+        .where(
+          and(
+            isNull(templates.deletedAt),
+            isAdmin ? undefined : or(eq(templates.isPublic, true), eq(templates.creatorId, userId))
+          )
+        );
       return c.json(visibleTemplates, 200);
     }
   )
@@ -176,12 +181,12 @@ const routes = new Hono()
       const [usage] = await db
         .select({ count: count() })
         .from(challenges)
-        .where(eq(challenges.templateId, template.id));
+        .where(and(eq(challenges.templateId, template.id), isNull(challenges.deletedAt)));
       if (usage.count > 0) {
         throw new ApiError(409, "template_in_use", { count: usage.count });
       }
 
-      await db.delete(templates).where(eq(templates.id, template.id));
+      await db.update(templates).set({ deletedAt: new Date() }).where(eq(templates.id, template.id));
       return c.body(null, 204);
     }
   );

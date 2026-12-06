@@ -9,8 +9,7 @@
   "common_link_copied": "Nuoroda nukopijuota",
   "common_link_copy_failed": "Nepavyko nukopijuoti nuorodos",
   "common_edit": "Redaguoti",
-  "common_delete": "Ištrinti",
-  "common_share": "Dalytis",
+  "common_share": "Bendrinti",
   "common_close": "Uždaryti",
   "common_create": "Sukurti",
   "common_creating": "Kuriama…",
@@ -116,7 +115,6 @@
   "dashboard_role_organiser": "Organizatorius",
   "dashboard_your_spaces": "Jūsų erdvės",
   "dashboard_new_space": "Nauja erdvė",
-  "dashboard_created_on": "Sukurta {date}",
   "dashboard_no_spaces": "Erdvių dar neturite.",
 
   "space_created": "Erdvė sukurta",

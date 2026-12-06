@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenge_results, challenges, participants, templates } from "../db";
-import { and, eq, gte, lte } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, gte, isNull, lte } from "drizzle-orm/sql/expressions/conditions";
 import { count } from "drizzle-orm/sql/functions/aggregate";
 import { asc } from "drizzle-orm/sql/expressions/select";
 import {
@@ -110,7 +110,7 @@ const routes = new Hono()
     }),
     requireAdmin,
     async (c) => {
-      return c.json(await db.select().from(challenges), 200);
+      return c.json(await db.select().from(challenges).where(isNull(challenges.deletedAt)), 200);
     }
   )
   .get(
@@ -199,7 +199,7 @@ const routes = new Hono()
         const [submitted] = await db
           .select({ count: count() })
           .from(challenge_results)
-          .where(eq(challenge_results.challengeId, challenge.id));
+          .where(and(eq(challenge_results.challengeId, challenge.id), isNull(challenge_results.deletedAt)));
         if (submitted.count > 0) {
           throw new ApiError(409, "challenge_has_results");
         }
@@ -230,7 +230,7 @@ const routes = new Hono()
         kind: "organizer",
         ...c.var.organizer,
       });
-      await db.delete(challenges).where(eq(challenges.id, challenge.id));
+      await db.update(challenges).set({ deletedAt: new Date() }).where(eq(challenges.id, challenge.id));
       return c.body(null, 204);
     }
   )
@@ -312,6 +312,7 @@ const routes = new Hono()
       // participantId is applied after ranking, so a single participant's rank stays meaningful.
       const filters = and(
         eq(challenge_results.challengeId, challenge.id),
+        isNull(challenge_results.deletedAt),
         query.gender ? eq(participants.gender, query.gender) : undefined,
         query.minAge !== undefined ? gte(participants.age, query.minAge) : undefined,
         query.maxAge !== undefined ? lte(participants.age, query.maxAge) : undefined

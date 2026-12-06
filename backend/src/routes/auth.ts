@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { users } from "../db";
-import { eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull } from "drizzle-orm/sql/expressions/conditions";
 import { registerUserSchema, loginUserSchema, authResponseSchema, refreshTokenSchema, tokenPairSchema } from "shared";
 import { issueUserTokens, revokeRefreshToken, rotateRefreshToken } from "../auth";
 import { getPgErrorCode, PG_UNIQUE_VIOLATION } from "../db/errors";
@@ -76,7 +76,7 @@ const routes = new Hono()
     async (c) => {
       const body = c.req.valid("json");
 
-      const [user] = await db.select().from(users).where(eq(users.email, body.email));
+      const [user] = await db.select().from(users).where(and(eq(users.email, body.email), isNull(users.deletedAt)));
       const isPasswordValid = user ? await Bun.password.verify(body.password, user.passwordHash) : false;
       if (!user || !isPasswordValid) {
         throw new ApiError(401, "invalid_credentials");

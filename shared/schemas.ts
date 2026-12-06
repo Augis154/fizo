@@ -6,7 +6,6 @@ import { scoreBreakdownSchema } from "./scoring";
 
 export const uuidSchema = v.pipe(v.string(), v.uuid());
 export const idParamSchema = v.object({ id: uuidSchema });
-export const jsonObjectSchema = v.record(v.string(), v.unknown());
 
 // Users
 export const registerUserSchema = v.object({

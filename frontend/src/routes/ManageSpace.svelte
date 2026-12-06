@@ -68,10 +68,7 @@
   <Skeleton class="h-32 w-full" />
 {:then found}
   <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-    <div class="min-w-0 space-y-1">
-      <h1 class="text-2xl font-semibold tracking-tight break-words">{renamed ?? found.title}</h1>
-      <p class="text-muted-foreground text-sm">{m.dashboard_created_on({ date: formatDate(found.createdAt) })}</p>
-    </div>
+    <h1 class="min-w-0 text-2xl font-semibold tracking-tight break-words">{renamed ?? found.title}</h1>
     <div class="flex flex-wrap gap-2 sm:shrink-0">
       <Button variant="outline" size="sm" onclick={() => (shareOpen = true)}>
         <ShareIcon />

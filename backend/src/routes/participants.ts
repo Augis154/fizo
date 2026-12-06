@@ -3,8 +3,9 @@ import { Hono } from "hono";
 import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
-import db, { challenge_results, participants } from "../db";
-import { and, eq, ne } from "drizzle-orm/sql/expressions/conditions";
+import db, { challenge_results, challenges, participants } from "../db";
+import { getColumns } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm/sql/expressions/conditions";
 import { participantResponseSchema, challengeResultResponseSchema, updateParticipantSchema } from "shared";
 import { bearerSecurity, requireAdmin, requireParticipant } from "../auth";
 import { nameMatches } from "../participants";
@@ -141,9 +142,16 @@ const routes = new Hono()
     requireParticipant,
     async (c) => {
       const results = await db
-        .select()
+        .select(getColumns(challenge_results))
         .from(challenge_results)
-        .where(eq(challenge_results.participantId, c.var.participant.id));
+        .innerJoin(challenges, eq(challenges.id, challenge_results.challengeId))
+        .where(
+          and(
+            eq(challenge_results.participantId, c.var.participant.id),
+            isNull(challenge_results.deletedAt),
+            isNull(challenges.deletedAt)
+          )
+        );
       return c.json(results, 200);
     }
   );

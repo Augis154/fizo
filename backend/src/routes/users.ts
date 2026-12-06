@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { spaces, templates, users } from "../db";
-import { eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull } from "drizzle-orm/sql/expressions/conditions";
 import { idParamSchema, userResponseSchema, spaceResponseSchema, templateResponseSchema } from "shared";
 import { bearerSecurity, requireAdmin, requireOrganizer } from "../auth";
 import { ApiError } from "../errors";
@@ -40,7 +40,7 @@ const routes = new Hono()
     }),
     requireOrganizer,
     async (c) => {
-      const [user] = await db.select().from(users).where(eq(users.id, c.var.organizer.userId));
+      const [user] = await db.select().from(users).where(and(eq(users.id, c.var.organizer.userId), isNull(users.deletedAt)));
       if (!user) {
         throw new ApiError(404, "user_not_found");
       }
@@ -62,7 +62,10 @@ const routes = new Hono()
     }),
     requireOrganizer,
     async (c) => {
-      await db.delete(users).where(eq(users.id, c.var.organizer.userId));
+      const deletedAt = new Date();
+      await db.update(users).set({ deletedAt }).where(eq(users.id, c.var.organizer.userId));
+      // Their spaces go with them, as they did when the account was removed outright.
+      await db.update(spaces).set({ deletedAt }).where(and(eq(spaces.organizerId, c.var.organizer.userId), isNull(spaces.deletedAt)));
       return c.body(null, 204);
     }
   )
@@ -88,7 +91,7 @@ const routes = new Hono()
     }),
     requireOrganizer,
     async (c) => {
-      const userSpaces = await db.select().from(spaces).where(eq(spaces.organizerId, c.var.organizer.userId));
+      const userSpaces = await db.select().from(spaces).where(and(eq(spaces.organizerId, c.var.organizer.userId), isNull(spaces.deletedAt)));
       return c.json(userSpaces, 200);
     }
   )
@@ -114,7 +117,7 @@ const routes = new Hono()
     }),
     requireOrganizer,
     async (c) => {
-      const userTemplates = await db.select().from(templates).where(eq(templates.creatorId, c.var.organizer.userId));
+      const userTemplates = await db.select().from(templates).where(and(eq(templates.creatorId, c.var.organizer.userId), isNull(templates.deletedAt)));
       return c.json(userTemplates, 200);
     }
   )
@@ -140,7 +143,7 @@ const routes = new Hono()
     }),
     requireAdmin,
     async (c) => {
-      const allUsers = await db.select().from(users);
+      const allUsers = await db.select().from(users).where(isNull(users.deletedAt));
       return c.json(allUsers.map(toUserResponse), 200);
     }
   )
@@ -171,7 +174,7 @@ const routes = new Hono()
       const [user] = await db
         .select()
         .from(users)
-        .where(eq(users.id, c.req.valid("param").id));
+        .where(and(eq(users.id, c.req.valid("param").id), isNull(users.deletedAt)));
       if (!user) {
         throw new ApiError(404, "user_not_found");
       }

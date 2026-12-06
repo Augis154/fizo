@@ -4,14 +4,17 @@ import * as v from "valibot";
 import { validator, resolver, describeRoute } from "hono-openapi";
 
 import db, { challenge_results } from "../db";
-import { eq } from "drizzle-orm/sql/expressions/conditions";
+import { and, eq, isNull } from "drizzle-orm/sql/expressions/conditions";
 import { challengeStatus, idParamSchema, updateChallengeResultSchema, challengeResultResponseSchema } from "shared";
 import { bearerSecurity, loadChallengeForCaller, requireAdmin, requireSpaceMember, type Caller } from "../auth";
 import { assertChallengeOpen, assertTemplateUnchanged, scoreSubmission } from "../scoring";
 import { ApiError } from "../errors";
 
 const loadResultForCaller = async (resultId: string, caller: Caller) => {
-  const [result] = await db.select().from(challenge_results).where(eq(challenge_results.id, resultId));
+  const [result] = await db
+    .select()
+    .from(challenge_results)
+    .where(and(eq(challenge_results.id, resultId), isNull(challenge_results.deletedAt)));
   if (!result) {
     throw new ApiError(404, "result_not_found");
   }
@@ -42,7 +45,7 @@ const routes = new Hono()
     }),
     requireAdmin,
     async (c) => {
-      return c.json(await db.select().from(challenge_results), 200);
+      return c.json(await db.select().from(challenge_results).where(isNull(challenge_results.deletedAt)), 200);
     }
   )
   .get(
@@ -158,7 +161,7 @@ const routes = new Hono()
         throw new ApiError(409, "challenge_finished");
       }
 
-      await db.delete(challenge_results).where(eq(challenge_results.id, result.id));
+      await db.update(challenge_results).set({ deletedAt: new Date() }).where(eq(challenge_results.id, result.id));
       return c.body(null, 204);
     }
   );
