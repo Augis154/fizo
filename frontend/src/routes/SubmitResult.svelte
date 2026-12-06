@@ -52,7 +52,6 @@
   {:else}
     <Alert>
       <AlertTitle>{status === "upcoming" ? m.challenge_upcoming_title() : m.challenge_finished_title()}</AlertTitle>
-      <AlertDescription>{m.challenge_closed_text()}</AlertDescription>
     </Alert>
   {/if}
 {:catch error}

@@ -65,7 +65,7 @@
           {/if}
         </Label>
         <p class="text-muted-foreground mt-0.5 text-xs">
-          {unitHint} · {exercise.higherIsBetter ? m.result_higher_is_better() : m.result_lower_is_better()}
+          {unitHint}
         </p>
       </div>
 

@@ -16,9 +16,6 @@
   <Dialog.Content class="max-h-[90dvh] overflow-y-auto">
     <Dialog.Header>
       <Dialog.Title>{challenge ? m.challenge_edit() : m.challenge_new()}</Dialog.Title>
-      <Dialog.Description>
-        {challenge ? m.challenge_edit_description() : m.challenge_new_description()}
-      </Dialog.Description>
     </Dialog.Header>
 
     <ChallengeForm

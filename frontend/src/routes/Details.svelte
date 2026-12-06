@@ -43,10 +43,7 @@
   const changed = $derived(name.trim() !== stored.name || age !== stored.age || gender !== stored.gender);
 </script>
 
-<div class="space-y-1">
-  <h1 class="text-2xl font-semibold tracking-tight">{m.details_title()}</h1>
-  <p class="text-muted-foreground text-sm">{m.details_subtitle()}</p>
-</div>
+<h1 class="text-2xl font-semibold tracking-tight">{m.details_title()}</h1>
 
 <Card>
   <CardHeader>

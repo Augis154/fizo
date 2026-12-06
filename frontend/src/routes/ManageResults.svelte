@@ -108,7 +108,6 @@
   <Card>
     <CardHeader>
       <CardTitle class="text-base">{m.challenge_link()}</CardTitle>
-      <CardDescription>{m.challenge_link_hint()}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <code class="bg-muted block min-w-0 flex-1 rounded-md px-2 py-1.5 text-sm break-all select-all">{link}</code>

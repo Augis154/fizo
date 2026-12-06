@@ -16,7 +16,6 @@
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
   import { Button, buttonVariants } from "$lib/components/ui/button";
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
-  import { Separator } from "$lib/components/ui/separator";
   import { goto, ROUTES } from "$lib/routes";
   import { session } from "$lib/session.svelte";
   import { cn } from "$lib/utils";
@@ -126,9 +125,4 @@
   <main class="mx-auto max-w-3xl space-y-6 px-4 py-6">
     {@render children()}
   </main>
-
-  <footer class="mx-auto max-w-3xl px-4 pb-8">
-    <Separator class="mb-4" />
-    <p class="text-muted-foreground text-xs">{m.nav_footer()}</p>
-  </footer>
 </div>

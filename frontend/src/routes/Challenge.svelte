@@ -380,7 +380,6 @@
 
         <p class="text-muted-foreground text-xs">
           {m.leaderboard_note()}
-          <span class="sm:hidden">{m.leaderboard_note_phone()}</span>
         </p>
       {/if}
     {/if}

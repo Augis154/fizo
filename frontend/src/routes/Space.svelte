@@ -27,9 +27,9 @@
   );
 
   const GROUPS = [
-    { key: "active", title: STATUS_LABELS.active, description: m.challenge_group_active_hint() },
-    { key: "upcoming", title: STATUS_LABELS.upcoming, description: m.challenge_group_upcoming_hint() },
-    { key: "finished", title: STATUS_LABELS.finished, description: m.challenge_group_finished_hint() },
+    { key: "active", title: STATUS_LABELS.active },
+    { key: "upcoming", title: STATUS_LABELS.upcoming },
+    { key: "finished", title: STATUS_LABELS.finished },
   ] as const;
 </script>
 
@@ -56,13 +56,10 @@
     {@const inGroup = challenges.filter((challenge) => challengeStatus(challenge) === group.key)}
     {#if inGroup.length > 0}
       <section class="space-y-3">
-        <div>
-          <h2 class="text-lg font-medium">
-            {group.title}
-            <Badge variant="secondary">{inGroup.length}</Badge>
-          </h2>
-          <p class="text-muted-foreground text-sm">{group.description}</p>
-        </div>
+        <h2 class="text-lg font-medium">
+          {group.title}
+          <Badge variant="secondary">{inGroup.length}</Badge>
+        </h2>
 
         {#each inGroup as challenge (challenge.id)}
           {#snippet card()}

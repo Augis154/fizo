@@ -45,7 +45,6 @@
   <Dialog.Content>
     <Dialog.Header>
       <Dialog.Title>{m.dashboard_new_space()}</Dialog.Title>
-      <Dialog.Description>{m.space_new_description()}</Dialog.Description>
     </Dialog.Header>
 
     <form class="space-y-4" onsubmit={submit}>

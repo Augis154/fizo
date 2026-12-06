@@ -68,10 +68,7 @@
   })();
 </script>
 
-<div class="space-y-1">
-  <h1 class="text-2xl font-semibold tracking-tight">{m.history_title()}</h1>
-  <p class="text-muted-foreground text-sm">{m.history_subtitle()}</p>
-</div>
+<h1 class="text-2xl font-semibold tracking-tight">{m.history_title()}</h1>
 
 {#await data}
   <Skeleton class="h-64 w-full" />
